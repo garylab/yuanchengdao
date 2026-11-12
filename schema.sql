@@ -278,6 +278,7 @@ CREATE TABLE IF NOT EXISTS job_submissions (
   apply_url TEXT,
   apply_email TEXT,
   location_text TEXT,
+  location_id INTEGER REFERENCES locations(id),
   location_requirement INTEGER NOT NULL DEFAULT 0,
   location_requirement_label TEXT,
   english_level TEXT NOT NULL DEFAULT 'none',

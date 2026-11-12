@@ -41,8 +41,14 @@ export function postJobPage(options: {
               <input id="company-website" name="companyWebsite" type="text" maxlength="200" placeholder="https://example.com" class="${fieldClass}">
             </div>
             <div>
-              <label for="job-location" class="${labelClass}">工作地点 / 时区</label>
-              <input id="job-location" name="locationText" type="text" maxlength="120" placeholder="例如：全球远程 / 亚太时区 / 美国" class="${fieldClass}">
+              <label for="job-location" class="${labelClass}">公司所在地 <span class="text-brand-500">*</span></label>
+              <div class="relative">
+                <input type="hidden" name="locationId" id="location-id" value="">
+                <input id="job-location" name="locationText" type="text" required maxlength="120" autocomplete="off"
+                  placeholder="输入城市或国家，如 柏林 / 新加坡" class="${fieldClass}">
+                <ul id="location-list" class="hidden absolute z-20 left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white border border-surface-200 rounded shadow-lg py-1"></ul>
+              </div>
+              <p id="location-hint" class="text-xs text-surface-400 mt-1">从下拉列表中选择，职位会归到对应地区页；列表里没有就直接填写。</p>
             </div>
           </div>
 
@@ -168,7 +174,7 @@ export function postJobPage(options: {
         <div class="mt-6">
           <h2 class="text-lg font-bold text-surface-900 mb-3">需要准备的信息</h2>
           <ul class="text-sm text-surface-600 space-y-2 list-disc list-inside leading-relaxed">
-            <li>职位名称、公司名称与公司官网</li>
+            <li>职位名称、公司名称、公司官网与公司所在地</li>
             <li>申请链接或申请邮箱（至少一项）</li>
             <li>岗位描述，至少 50 字，中英文均可</li>
             <li>可选：薪资区间、英语水平要求、可申请的国家或地区</li>
@@ -221,6 +227,70 @@ export function postJobPage(options: {
           syncReqLabel();
         }
 
+        // Location autocomplete over the locations taxonomy. Picking a row sends
+        // locationId so the job lands on the right /location/:slug page without the
+        // admin retyping it; free text still goes through as locationText.
+        var locInput = document.getElementById('job-location');
+        var locId = document.getElementById('location-id');
+        var locList = document.getElementById('location-list');
+        var locHint = document.getElementById('location-hint');
+        if (locInput && locId && locList) {
+          var locTimer = null;
+          var locRows = [];
+          var hideList = function () { locList.classList.add('hidden'); };
+          var setHint = function (text, cls) {
+            if (locHint) { locHint.textContent = text; locHint.className = 'text-xs mt-1 ' + cls; }
+          };
+          var paint = function () {
+            if (locRows.length === 0) { hideList(); return; }
+            locList.innerHTML = '';
+            locRows.forEach(function (r, i) {
+              var li = document.createElement('li');
+              li.className = 'px-3 py-2 text-sm cursor-pointer hover:bg-brand-50';
+              li.setAttribute('data-index', String(i));
+              li.textContent = r.name_cn;
+              if (r.country_name_cn) {
+                var sp = document.createElement('span');
+                sp.className = 'text-xs text-surface-400';
+                sp.textContent = ' · ' + r.country_name_cn;
+                li.appendChild(sp);
+              }
+              locList.appendChild(li);
+            });
+            locList.classList.remove('hidden');
+          };
+          var search = function () {
+            var q = locInput.value.trim();
+            if (locTimer) clearTimeout(locTimer);
+            if (!q) { locRows = []; paint(); return; }
+            locTimer = setTimeout(function () {
+              fetch('/api/locations/search?q=' + encodeURIComponent(q))
+                .then(function (r) { return r.json(); })
+                .then(function (data) { locRows = data.locations || []; paint(); })
+                .catch(function () { locRows = []; paint(); });
+            }, 180);
+          };
+          locInput.addEventListener('input', function () {
+            locId.value = '';
+            setHint('从下拉列表中选择，职位会归到对应地区页；列表里没有就直接填写。', 'text-surface-400');
+            search();
+          });
+          locInput.addEventListener('focus', search);
+          locInput.addEventListener('blur', function () { setTimeout(hideList, 150); });
+          locInput.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideList(); });
+          locList.addEventListener('mousedown', function (e) {
+            var li = e.target.closest('[data-index]');
+            if (!li) return;
+            e.preventDefault();
+            var row = locRows[Number(li.getAttribute('data-index'))];
+            if (!row) return;
+            locId.value = String(row.id);
+            locInput.value = row.name_cn;
+            hideList();
+            setHint('已匹配「' + row.name_cn + (row.country_name_cn ? ' · ' + row.country_name_cn : '') + '」', 'text-green-600');
+          });
+        }
+
         form.addEventListener('submit', async function (event) {
           event.preventDefault();
           if (!form.reportValidity()) return;
@@ -231,6 +301,7 @@ export function postJobPage(options: {
             companyWebsite: value('companyWebsite'),
             companyLogo: value('companyLogo'),
             locationText: value('locationText'),
+            locationId: Number(value('locationId') || 0) || null,
             locationRequirement: Number(value('locationRequirement') || 0),
             locationRequirementLabel: value('locationRequirementLabel'),
             scheduleType: value('scheduleType'),
@@ -296,6 +367,7 @@ export function postJobPage(options: {
         var again = document.getElementById('post-job-again');
         if (again) again.addEventListener('click', function () {
           form.reset();
+          if (locHint) { locHint.textContent = '从下拉列表中选择，职位会归到对应地区页；列表里没有就直接填写。'; locHint.className = 'text-xs text-surface-400 mt-1'; }
           if (logoPreview) logoPreview.innerHTML = '未上传';
           if (logoStatus) { logoStatus.textContent = 'PNG / JPG / WebP / SVG，≤ 2MB'; logoStatus.className = 'text-xs text-surface-400 mt-1'; }
           form.classList.remove('hidden');

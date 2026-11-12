@@ -1314,9 +1314,14 @@ pages.get('/admin/submissions', async (c) => {
 
   const [subsRes, termsRes, countriesRes] = await Promise.all([
     c.env.DB.prepare(`
-      SELECT s.*, j.slug as job_slug FROM job_submissions s LEFT JOIN jobs j ON j.id = s.job_id
+      SELECT s.*, j.slug as job_slug,
+        lo.name_cn as location_name_cn, ct.name_cn as location_country_cn
+      FROM job_submissions s
+      LEFT JOIN jobs j ON j.id = s.job_id
+      LEFT JOIN locations lo ON lo.id = s.location_id
+      LEFT JOIN countries ct ON ct.id = lo.country_id
       ORDER BY CASE s.status WHEN 'pending' THEN 0 ELSE 1 END, s.created_at DESC LIMIT 200
-    `).all<JobSubmissionRow & { job_slug: string | null }>(),
+    `).all<JobSubmissionRow & { job_slug: string | null; location_name_cn: string | null; location_country_cn: string | null }>(),
     c.env.DB.prepare(
       `SELECT id, term_cn FROM search_terms WHERE is_active = 1 AND term_cn IS NOT NULL AND slug IS NOT NULL ORDER BY term_cn`
     ).all<{ id: number; term_cn: string }>(),

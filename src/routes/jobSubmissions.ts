@@ -75,6 +75,7 @@ jobSubmissions.post('/api/job-submissions', async (c) => {
     applyUrl?: string;
     applyEmail?: string;
     locationText?: string;
+    locationId?: number | null;
     locationRequirement?: number;
   locationRequirementLabel?: string;
     englishLevel?: string;
@@ -115,6 +116,18 @@ jobSubmissions.post('/api/job-submissions', async (c) => {
   if (!contactEmail || !isValidEmail(contactEmail)) return c.json({ error: '请填写有效的联系邮箱' }, 400);
 
   const locationText = (body.locationText || '').trim().slice(0, 120) || null;
+  if (!locationText) return c.json({ error: '请填写公司所在地' }, 400);
+  // Picked from the taxonomy dropdown: lets the job land on /location/:slug at
+  // approval without the admin retyping the place. Free text alone is still
+  // accepted for cities we have not collected yet.
+  const locationIdRaw = Number(body.locationId ?? 0);
+  let locationId: number | null = null;
+  if (Number.isFinite(locationIdRaw) && locationIdRaw > 0) {
+    const row = await c.env.DB.prepare('SELECT id FROM locations WHERE id = ? AND is_active = 1')
+      .bind(Math.round(locationIdRaw)).first<{ id: number }>();
+    if (!row) return c.json({ error: '所选地点不存在，请重新选择' }, 400);
+    locationId = row.id;
+  }
   const locationRequirement = Number(body.locationRequirement ?? 0);
   if (!LOCATION_REQUIREMENTS.has(locationRequirement)) return c.json({ error: '地点要求无效' }, 400);
   // Which country/region, so the badge can read "仅限美国" instead of "限本国".
@@ -137,13 +150,13 @@ jobSubmissions.post('/api/job-submissions', async (c) => {
   const inserted = await c.env.DB.prepare(`
     INSERT INTO job_submissions
       (user_id, company_name, company_website, company_logo, title, description, apply_url, apply_email, location_text,
-       location_requirement, location_requirement_label, english_level, schedule_type, salary_text, salary_lower, salary_upper, salary_pay_cycle,
+       location_id, location_requirement, location_requirement_label, english_level, schedule_type, salary_text, salary_lower, salary_upper, salary_pay_cycle,
        contact_email, ip, user_agent)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     RETURNING id
   `).bind(
     user?.id ?? null, companyName, companyWebsite, companyLogo, title, description, applyUrl, applyEmail, locationText,
-    locationRequirement, locationRequirementLabel, englishLevel, scheduleType || null, salaryText, salaryLower, salaryUpper, salaryPayCycle,
+    locationId, locationRequirement, locationRequirementLabel, englishLevel, scheduleType || null, salaryText, salaryLower, salaryUpper, salaryPayCycle,
     contactEmail, ip, c.req.header('User-Agent') || null,
   ).first<{ id: number }>();
 

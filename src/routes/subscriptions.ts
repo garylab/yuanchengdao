@@ -124,6 +124,21 @@ subscriptions.get('/api/companies/search', async (c) => {
   return c.json({ companies: result.results || [] });
 });
 
+subscriptions.get('/api/locations/search', async (c) => {
+  const q = (c.req.query('q') || '').trim();
+  if (q.length < 1) return c.json({ locations: [] });
+  const pattern = `%${q.replace(/[%_]/g, (m) => `\\${m}`)}%`;
+  // Unlike the subscription picker this does not filter on job_count: an
+  // employer posting the first job in a city still has to find that city.
+  const result = await c.env.DB.prepare(
+    `SELECT lo.id, lo.name, lo.name_cn, lo.job_count, ct.name_cn as country_name_cn
+     FROM locations lo LEFT JOIN countries ct ON ct.id = lo.country_id
+     WHERE lo.is_active = 1 AND (lo.name_cn LIKE ? ESCAPE '\\' OR lo.name LIKE ? ESCAPE '\\')
+     ORDER BY lo.job_count DESC, lo.name_cn ASC LIMIT 20`
+  ).bind(pattern, pattern).all<{ id: number; name: string; name_cn: string; job_count: number; country_name_cn: string | null }>();
+  return c.json({ locations: result.results || [] });
+});
+
 subscriptions.post('/api/subscriptions', async (c) => {
   const user = c.get('user');
   if (!user) return c.json({ error: '请先登录' }, 401);

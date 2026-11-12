@@ -4,9 +4,16 @@ import { breadcrumb, escapeHtml } from '../utils/helpers';
 import { adminShell } from './userCenter';
 import type { JobSubmissionRow } from '../services/jobSubmissions';
 
+type SubmissionCard = JobSubmissionRow & {
+  job_slug: string | null;
+  /** Set when the employer picked the location from the taxonomy on /post-job. */
+  location_name_cn: string | null;
+  location_country_cn: string | null;
+};
+
 export function adminSubmissionsPage(options: {
   user: AuthUser;
-  submissions: Array<JobSubmissionRow & { job_slug: string | null }>;
+  submissions: Array<SubmissionCard>;
   searchTerms: Array<{ id: number; term_cn: string }>;
   countries: Array<{ code: string; name_cn: string }>;
   gaId?: string;
@@ -31,7 +38,7 @@ export function adminSubmissionsPage(options: {
       ? '<span class="inline-block text-xs px-2 py-0.5 rounded bg-red-50 text-red-600">已拒绝</span>'
       : '<span class="inline-block text-xs px-2 py-0.5 rounded bg-yellow-50 text-yellow-700">待审核</span>';
 
-  const card = (s: JobSubmissionRow & { job_slug: string | null }) => `
+  const card = (s: SubmissionCard) => `
     <div class="border border-surface-200 rounded p-4 space-y-3" data-submission-id="${s.id}">
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div class="min-w-0 flex items-start gap-3">
@@ -48,7 +55,9 @@ export function adminSubmissionsPage(options: {
             ${s.company_website ? `<a href="${escapeHtml(s.company_website)}" target="_blank" rel="noopener" class="text-brand-500 hover:underline">官网</a>` : ''}
             ${s.apply_url ? `<a href="${escapeHtml(s.apply_url)}" target="_blank" rel="noopener" class="text-brand-500 hover:underline">申请链接</a>` : ''}
             ${s.apply_email ? `<span>申请邮箱：${escapeHtml(s.apply_email)}</span>` : ''}
-            ${s.location_text ? `<span>地点：${escapeHtml(s.location_text)}</span>` : ''}
+            ${s.location_name_cn
+              ? `<span class="text-green-700">地点：${escapeHtml(s.location_name_cn)}${s.location_country_cn ? ` · ${escapeHtml(s.location_country_cn)}` : ''}（已匹配）</span>`
+              : s.location_text ? `<span>地点：${escapeHtml(s.location_text)}（未匹配）</span>` : ''}
             ${s.schedule_type ? `<span>${escapeHtml(s.schedule_type)}</span>` : ''}
             ${s.salary_text ? `<span>薪资：${escapeHtml(s.salary_text)}</span>` : ''}
             ${s.salary_lower || s.salary_upper ? `<span>¥${s.salary_lower}–${s.salary_upper}/月</span>` : ''}
@@ -75,10 +84,10 @@ export function adminSubmissionsPage(options: {
             <select class="sub-country w-full border border-surface-200 rounded px-2 py-1.5 text-sm">${countryOptions}</select>
           </div>
           <div>
-            <label class="block text-xs text-surface-500 mb-1">地点英文 / 中文（可选）</label>
+            <label class="block text-xs text-surface-500 mb-1">地点英文 / 中文（${s.location_name_cn ? '留空沿用投递地点' : '可选'}）</label>
             <div class="flex gap-1">
-              <input type="text" class="sub-loc w-1/2 border border-surface-200 rounded px-2 py-1.5 text-sm" placeholder="Remote">
-              <input type="text" class="sub-loc-cn w-1/2 border border-surface-200 rounded px-2 py-1.5 text-sm" placeholder="远程">
+              <input type="text" class="sub-loc w-1/2 border border-surface-200 rounded px-2 py-1.5 text-sm" placeholder="${s.location_name_cn ? escapeHtml(s.location_name_cn) : 'Remote'}">
+              <input type="text" class="sub-loc-cn w-1/2 border border-surface-200 rounded px-2 py-1.5 text-sm" placeholder="${s.location_name_cn ? escapeHtml(s.location_name_cn) : '远程'}">
             </div>
           </div>
           <div>

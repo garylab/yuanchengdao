@@ -15,6 +15,7 @@ export type JobSubmissionRow = {
   apply_url: string | null;
   apply_email: string | null;
   location_text: string | null;
+  location_id: number | null;
   location_requirement: number;
   location_requirement_label: string | null;
   english_level: string;
@@ -54,6 +55,18 @@ export async function publishSubmission(
     source: 'employer',
   };
 
+  // The employer picks a taxonomy location on the post-job form; the admin's
+  // country / location inputs on the review page are only an override for
+  // submissions that came in as free text (or need correcting).
+  const submitted = submission.location_id
+    ? await env.DB.prepare(
+        `SELECT lo.id, lo.country_id, ct.code as country_code
+         FROM locations lo LEFT JOIN countries ct ON ct.id = lo.country_id
+         WHERE lo.id = ? AND lo.is_active = 1`
+      ).bind(submission.location_id).first<{ id: number; country_id: number | null; country_code: string | null }>()
+    : null;
+  const effectiveCountryCode = options.countryCode || (options.locationName ? null : submitted?.country_code || null);
+
   const crawledInsert = await env.DB.prepare(`
     INSERT INTO jobs_crawled
       (job_id, htidocid, title, company_name, location, via, description, thumbnail,
@@ -70,7 +83,7 @@ export async function publishSubmission(
     submission.description,
     JSON.stringify(detectedExtensions),
     applyOptions.length > 0 ? JSON.stringify(applyOptions) : null,
-    options.countryCode || null,
+    effectiveCountryCode,
     options.searchTermId,
   ).run();
   const crawledId = crawledInsert.meta.last_row_id as number;
@@ -79,6 +92,8 @@ export async function publishSubmission(
   if (options.countryCode) {
     const country = await findCountry(env.DB, options.countryCode);
     countryId = country?.id ?? null;
+  } else if (!options.locationName) {
+    countryId = submitted?.country_id ?? null;
   }
 
   let locationId: number | null = null;
@@ -89,6 +104,8 @@ export async function publishSubmission(
       options.locationNameCn || options.locationName,
       countryId,
     );
+  } else if (submitted) {
+    locationId = submitted.id;
   }
 
   const companyId = await getOrCreateCompany(
