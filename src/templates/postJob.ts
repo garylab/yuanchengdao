@@ -45,7 +45,9 @@ export function postJobPage(options: {
               <div class="relative">
                 <input type="hidden" name="locationId" id="location-id" value="">
                 <input id="job-location" name="locationText" type="text" required maxlength="120" autocomplete="off"
-                  placeholder="输入城市或国家，如 柏林 / 新加坡" class="${fieldClass}">
+                  placeholder="输入城市或国家，如 柏林 / 新加坡" class="${fieldClass} pr-9">
+                <button type="button" id="location-clear" tabindex="-1" aria-label="清除"
+                  class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-surface-400 hover:text-surface-600 text-lg leading-none">×</button>
                 <ul id="location-list" class="hidden absolute z-20 left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white border border-surface-200 rounded shadow-lg py-1"></ul>
               </div>
               <p id="location-hint" class="text-xs text-surface-400 mt-1">从下拉列表中选择，职位会归到对应地区页；列表里没有就直接填写。</p>
@@ -234,12 +236,17 @@ export function postJobPage(options: {
         var locId = document.getElementById('location-id');
         var locList = document.getElementById('location-list');
         var locHint = document.getElementById('location-hint');
+        var locClear = document.getElementById('location-clear');
         if (locInput && locId && locList) {
           var locTimer = null;
           var locRows = [];
           var hideList = function () { locList.classList.add('hidden'); };
           var setHint = function (text, cls) {
             if (locHint) { locHint.textContent = text; locHint.className = 'text-xs mt-1 ' + cls; }
+          };
+          var defaultHint = '从下拉列表中选择，职位会归到对应地区页；列表里没有就直接填写。';
+          var syncClear = function () {
+            if (locClear) locClear.classList.toggle('hidden', !locInput.value);
           };
           var paint = function () {
             if (locRows.length === 0) { hideList(); return; }
@@ -272,9 +279,22 @@ export function postJobPage(options: {
           };
           locInput.addEventListener('input', function () {
             locId.value = '';
-            setHint('从下拉列表中选择，职位会归到对应地区页；列表里没有就直接填写。', 'text-surface-400');
+            setHint(defaultHint, 'text-surface-400');
+            syncClear();
             search();
           });
+          if (locClear) {
+            locClear.addEventListener('click', function () {
+              locInput.value = '';
+              locId.value = '';
+              locRows = [];
+              hideList();
+              setHint(defaultHint, 'text-surface-400');
+              syncClear();
+              locInput.focus();
+            });
+          }
+          syncClear();
           locInput.addEventListener('focus', search);
           locInput.addEventListener('blur', function () { setTimeout(hideList, 150); });
           locInput.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideList(); });
@@ -287,6 +307,7 @@ export function postJobPage(options: {
             locId.value = String(row.id);
             locInput.value = row.name_cn;
             hideList();
+            syncClear();
             setHint('已匹配「' + row.name_cn + (row.country_name_cn ? ' · ' + row.country_name_cn : '') + '」', 'text-green-600');
           });
         }
@@ -368,6 +389,7 @@ export function postJobPage(options: {
         if (again) again.addEventListener('click', function () {
           form.reset();
           if (locHint) { locHint.textContent = '从下拉列表中选择，职位会归到对应地区页；列表里没有就直接填写。'; locHint.className = 'text-xs text-surface-400 mt-1'; }
+          if (locClear) locClear.classList.add('hidden');
           if (logoPreview) logoPreview.innerHTML = '未上传';
           if (logoStatus) { logoStatus.textContent = 'PNG / JPG / WebP / SVG，≤ 2MB'; logoStatus.className = 'text-xs text-surface-400 mt-1'; }
           form.classList.remove('hidden');
