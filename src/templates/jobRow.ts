@@ -1,19 +1,21 @@
 import { Job } from '../types';
 import { timeAgo, jobDisplayTimestamp, formatSalary, escapeHtml, rewriteUtm, companyLogo, locationRequirementBadge, englishLevelBadge, scheduleTypeBadge, chineseFriendlyBadge, jobDescriptionPreview } from '../utils/helpers';
 
-// Filled on expansion or detail view. Omit counts while the request is pending.
-export const jobInteractionCounts = `<p class="mt-3 mb-3 text-xs text-surface-500 tabular-nums" data-job-counts hidden>
-  <span class="flex flex-wrap items-center gap-x-5 gap-y-1">
-    <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-      <span data-viewers></span>
-    </span>
-    <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m5 3 14 11-7 1-3.5 6L5 3Z"/></svg>
-      <span data-applicants></span>
-    </span>
-  </span>
-</p>`;
+const viewerMetric = `<span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+  <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+  <span data-viewers></span>
+</span>`;
+
+const applicantMetric = `<span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+  <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m5 3 14 11-7 1-3.5 6L5 3Z"/></svg>
+  <span data-applicants></span>
+</span>`;
+
+const metricClass = 'text-xs text-surface-500 tabular-nums';
+export const homeViewCount = `<span class="${metricClass}" data-job-counts data-home-view-counts hidden>${viewerMetric}</span>`;
+const bothMetrics = `<span class="flex flex-wrap items-center gap-x-5 gap-y-1">${viewerMetric}${applicantMetric}</span>`;
+export const inlineJobCounts = `<span class="${metricClass}" data-job-counts hidden>${bothMetrics}</span>`;
+export const jobInteractionCounts = `<p class="my-3 ${metricClass}" data-job-counts hidden>${bothMetrics}</p>`;
 
 export const newJobLabel = '<span class="text-xs font-medium text-brand-700">新</span>';
 

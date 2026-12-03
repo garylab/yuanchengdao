@@ -45,26 +45,43 @@
     else if (timer === undefined) timer = setTimeout(() => flush(false), 800);
   }
 
-  // When a list contains many jobs, an unopened row generates no statistics
-  // read. Reopening it can reuse a snapshot for up to five minutes.
-  function readJobCounts(job) {
-    const counts = job.querySelector('[data-job-counts]');
-    if (!counts || counts.dataset.loading || Date.now() - Number(counts.dataset.updated || 0) < 300_000) return;
-    counts.dataset.loading = '1';
-    const id = job.dataset.jobId;
-    fetch(endpoint + '/jobs?ids=' + encodeURIComponent(id))
-      .then(response => response.ok ? response.json() : null)
-      .then(result => {
-        const total = result && result.jobs[id];
-        if (!total) return;
-        counts.querySelector('[data-viewers]').textContent = total.viewers + ' 查看';
-        counts.querySelector('[data-applicants]').textContent = total.applicants + ' 申请';
-        counts.title = '累计查看 ' + total.views + ' 次，点击申请 ' + total.applies + ' 次。访客按浏览器去重，数据定期更新。';
-        counts.dataset.updated = String(Date.now());
-        counts.hidden = false;
-      })
-      .catch(() => {})
-      .finally(() => { delete counts.dataset.loading; });
+  function readCounts(elements) {
+    const pending = new Map();
+    for (const counts of elements) {
+      if (!counts || counts.dataset.loading || Date.now() - Number(counts.dataset.updated || 0) < 300_000) continue;
+      const id = counts.closest('[data-job-id]').dataset.jobId;
+      counts.dataset.loading = '1';
+      if (!pending.has(id)) pending.set(id, []);
+      pending.get(id).push(counts);
+    }
+    const ids = [...pending.keys()];
+    for (let start = 0; start < ids.length; start += 50) {
+      const batch = ids.slice(start, start + 50);
+      fetch(endpoint + '/jobs?ids=' + batch.join(','))
+        .then(response => response.ok ? response.json() : null)
+        .then(result => {
+          if (!result) return;
+          for (const id of batch) {
+            const total = result.jobs[id];
+            if (!total) continue;
+            for (const counts of pending.get(id)) {
+              counts.querySelector('[data-viewers]').textContent = total.viewers + ' 查看';
+              const applicants = counts.querySelector('[data-applicants]');
+              if (applicants) applicants.textContent = total.applicants + ' 申请';
+              counts.title = '累计查看 ' + total.views + ' 次' +
+                (applicants ? '，点击申请 ' + total.applies + ' 次' : '') + '。访客按浏览器去重，数据定期更新。';
+              counts.dataset.updated = String(Date.now());
+              counts.hidden = false;
+            }
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          for (const id of batch) {
+            for (const counts of pending.get(id)) delete counts.dataset.loading;
+          }
+        });
+    }
   }
 
   const fixedPaths = {
@@ -194,7 +211,7 @@
   }, true);
   document.addEventListener('job:expanded', event => {
     record('job_expand', event.target);
-    readJobCounts(event.target);
+    readCounts([event.target.querySelector('[data-job-counts]')]);
   });
   document.addEventListener('job:collapsed', event => record('job_collapse', event.target));
 
@@ -206,9 +223,10 @@
   function recordArrival() {
     record('page_view');
     const detail = document.querySelector('[data-job-detail]');
+    readCounts(document.querySelectorAll('[data-home-view-counts]'));
     if (detail) {
       record('job_detail_view', detail);
-      readJobCounts(detail);
+      readCounts([detail.querySelector('[data-job-counts]')]);
     }
   }
 
@@ -216,6 +234,6 @@
   window.addEventListener('pageshow', event => {
     if (!event.persisted) return;
     recordArrival();
-    document.querySelectorAll('.job-row.expanded').forEach(readJobCounts);
+    readCounts(document.querySelectorAll('.job-row.expanded [data-job-counts]'));
   });
 })();

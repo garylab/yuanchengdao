@@ -1,4 +1,4 @@
-import { jobInteractionCounts, newJobLabel } from './jobRow';
+import { homeViewCount, newJobLabel } from './jobRow';
 import { AuthUser, Job } from '../types';
 import { layout } from './layout';
 import { timeAgo, jobDisplayTimestamp, formatSalary, escapeHtml, rewriteUtm, companyLogo, locationRequirementBadge, englishLevelBadge, scheduleTypeBadge, chineseFriendlyBadge, jobDescriptionPreview, EAGER_LOGO_ROWS } from '../utils/helpers';
@@ -53,6 +53,7 @@ function renderJobRow(job: Job, isNew: boolean = false, favorited = false, showF
             ${locationRequirementBadge(job.location_requirement, job.location_requirement_label)}
             ${englishLevelBadge(job.english_level_required)}
             ${chineseFriendlyBadge(job.chinese_friendly)}
+            ${homeViewCount}
             <span class="text-xs text-surface-400 flex-shrink-0 sm:hidden">${posted}</span>
           </div>
         </div>
@@ -68,7 +69,6 @@ function renderJobRow(job: Job, isNew: boolean = false, favorited = false, showF
         <div class="sm:ml-16 border-t border-surface-100 pt-4">
           <div class="text-sm text-surface-600 leading-relaxed mb-4 whitespace-pre-line break-words" data-job-desc>${escapeHtml(descPreview.text)}</div>
 
-          ${jobInteractionCounts}
           <div data-job-highlights>${highlights.length > 0 ? `
             <div class="mb-4 space-y-3">
               ${highlights.map(h => `
@@ -359,7 +359,7 @@ export function homePage(jobs: Job[], countries: CountryFilter[], locations: Loc
     <main class="max-w-5xl mx-auto px-4 pt-5 sm:pt-7 pb-6">
       ${filterBar}
       ${quickEntries}
-      <div class="mt-5 pt-2 sm:pt-4 border-t border-surface-200 ${sidebar ? 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-8' : ''}">
+      <div class="mt-5 pt-2 sm:pt-4 ${sidebar ? 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-8' : ''}">
         <div class="min-w-0">${jobStats}${jobList}${pagination}</div>
         ${sidebar}
       </div>

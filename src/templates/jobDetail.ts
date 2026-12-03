@@ -1,5 +1,5 @@
 import { applyChannelAction } from '../constants/interactionActions';
-import { jobInteractionCounts } from './jobRow';
+import { inlineJobCounts } from './jobRow';
 import { AuthUser, Job } from '../types';
 import { layout } from './layout';
 import { timeAgo, jobDisplayTimestamp, formatSalary, escapeHtml, rewriteUtm, breadcrumb, companyLogo, locationRequirementBadge, englishLevelBadge, scheduleTypeBadge, chineseFriendlyBadge, employmentTypes, toIsoDateTime } from '../utils/helpers';
@@ -193,6 +193,7 @@ export function jobDetailPage(
             ${locationRequirementBadge(job.location_requirement, job.location_requirement_label)}
             ${englishLevelBadge(job.english_level_required)}
             ${chineseFriendlyBadge(job.chinese_friendly)}
+            ${inlineJobCounts}
           </div>
 
           <div class="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -215,8 +216,6 @@ export function jobDetailPage(
               分享
             </button>
           </div>
-
-          ${jobInteractionCounts}
         </div>
 
         <!-- Highlights -->
