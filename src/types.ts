@@ -1,6 +1,7 @@
 import type { EnglishLevel } from './constants/englishLevel';
 
 export interface Env {
+  CF_VERSION_METADATA?: WorkerVersionMetadata;
   DB: D1Database;
   INTERACTION_BUFFER: DurableObjectNamespace;
   R2: R2Bucket;

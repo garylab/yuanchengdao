@@ -5,7 +5,16 @@ import { timeAgo, jobDisplayTimestamp, formatSalary, escapeHtml, rewriteUtm, com
 import { siteJsonLd } from '../utils/jsonLd';
 import { SALARY_OPTIONS } from '../constants/salary';
 
-function renderJobRow(job: Job, isNew: boolean = false, favorited = false, showFavorite = false, eagerLogo = false): string {
+export type HomeJob = Pick<Job,
+  'id' | 'slug' | 'title' | 'description' | 'created_at' | 'posted_at' |
+  'salary_lower' | 'salary_upper' | 'salary_currency' | 'salary_pay_cycle' |
+  'detected_extensions' | 'job_highlights' | 'location_requirement' |
+  'location_requirement_label' | 'english_level_required' | 'chinese_friendly' |
+  'company_name' | 'company_slug' | 'company_thumbnail' | 'location_name_cn' |
+  'location_slug' | 'country_name_cn' | 'country_flag_emoji'
+> & { primary_apply_link: string | null };
+
+function renderJobRow(job: HomeJob, isNew: boolean = false, favorited = false, showFavorite = false, eagerLogo = false): string {
   const salary = formatSalary(job.salary_lower, job.salary_upper, job.salary_currency, job.salary_pay_cycle);
   const posted = timeAgo(jobDisplayTimestamp(job));
   const logo = companyLogo(job.company_name, job.company_thumbnail, 'md', eagerLogo);
@@ -23,8 +32,8 @@ function renderJobRow(job: Job, isNew: boolean = false, favorited = false, showF
   const descPreview = jobDescriptionPreview(job.description);
   // When the preview is cut short the highlights come down with the full text.
   const highlights = !descPreview.truncated && job.job_highlights ? JSON.parse(job.job_highlights) as Array<{ title: string; items: string[] }> : [];
-  const applyOptions = job.apply_options ? JSON.parse(job.apply_options) as Array<{ title: string; link: string }> : [];
-  const primaryApply = applyOptions[0]?.link ? rewriteUtm(applyOptions[0].link) : null;
+  const primaryApply = typeof job.primary_apply_link === 'string' && job.primary_apply_link
+    ? rewriteUtm(job.primary_apply_link) : null;
   const favoriteButton = showFavorite
     ? `<button type="button" class="favorite-btn inline-flex items-center gap-1 text-sm ${favorited ? 'text-brand-500' : 'text-surface-500 hover:text-brand-500'} transition" data-job-id="${job.id}" data-favorited="${favorited ? '1' : '0'}" aria-label="收藏">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${favorited ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M12 17.3l-6.18 3.25 1.18-6.88L2 8.97l6.91-1L12 1.5l3.09 6.47 6.91 1-5 4.7 1.18 6.88z"/></svg>
@@ -105,34 +114,17 @@ function renderJobRow(job: Job, isNew: boolean = false, favorited = false, showF
     </div>`;
 }
 
-interface CountryFilter {
-  id: number;
-  code: string;
-  name: string;
-  name_cn: string;
-  slug: string;
-  job_count: number;
-}
-
 interface LocationFilter {
-  id: number;
-  name: string;
   name_cn: string;
   slug: string;
-  country_id: number;
-  job_count: number;
 }
 
 interface SearchTermPill {
   term_cn: string;
   slug: string;
-  job_count: number;
 }
 
-interface LocationPill {
-  name_cn: string;
-  slug: string;
-  job_count: number;
+interface LocationPill extends LocationFilter {
   country_flag_emoji?: string | null;
 }
 
@@ -157,7 +149,7 @@ interface HomePageOptions {
   noEnglishCount?: number;
 }
 
-export function homePage(jobs: Job[], countries: CountryFilter[], locations: LocationFilter[], page: number, hasMore: boolean, opts: HomePageOptions = {}): string {
+export function homePage(jobs: HomeJob[], locations: LocationFilter[], page: number, hasMore: boolean, opts: HomePageOptions = {}): string {
   const { query, countrySlug, locationSlug, salaryRange = '', gaId, siteUrl, staticUrl, topSearchTerms = [], topLocations = [], feishuGroupLink, telegramChannelUrl, user, favoritedJobIds, newCompanies = [], topSalaryJobs = [], recommended = [], chineseFriendlyCount = 0, noEnglishCount = 0 } = opts;
   const activeLocation = locationSlug ? locations.find(l => l.slug === locationSlug) : null;
 

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { Env, Job, AppVariables } from '../types';
-import { homePage } from '../templates/home';
+import { homePage, type HomeJob } from '../templates/home';
 import { jobDetailPage } from '../templates/jobDetail';
 import { aboutPage } from '../templates/about';
 import { postJobPage } from '../templates/postJob';
@@ -33,8 +33,7 @@ import { ENGLISH_LEVEL_GROUPS, findEnglishLevelGroup } from '../constants/englis
 import { monthlySalarySql } from '../constants/salary';
 import { isFavoriteStatus } from '../constants/favorites';
 import { isSubscriptionKind } from '../constants/subscriptions';
-import { formatSalary } from '../utils/helpers';
-import { resolveThumbnail, activeCutoff } from '../utils/helpers';
+import { activeCutoff, formatSalary, JOB_DESCRIPTION_PREVIEW_CHARS, resolveThumbnail } from '../utils/helpers';
 import { maxListPage, normalizedListPage } from '../constants/listPagination';
 import { cachedJson, FRAGMENT_TTL } from '../utils/fragmentCache';
 
@@ -49,15 +48,32 @@ function waitUntilOf(c: { executionCtx?: ExecutionContext }): ((p: Promise<unkno
 
 const pages = new Hono<{ Bindings: Env; Variables: AppVariables }>();
 
+const JOB_JOINS = `
+  FROM jobs j
+  LEFT JOIN companies co ON j.company_id = co.id
+  LEFT JOIN locations lo ON j.location_id = lo.id
+  LEFT JOIN countries ct ON j.country_id = ct.id`;
 const JOBS_HYDRATE = `
   SELECT j.*,
     co.name as company_name, co.slug as company_slug, co.thumbnail as company_thumbnail,
     lo.name as location_name, lo.name_cn as location_name_cn, lo.slug as location_slug,
     ct.code as country_code, ct.name_cn as country_name_cn, ct.flag_emoji as country_flag_emoji
-  FROM jobs j
-  LEFT JOIN companies co ON j.company_id = co.id
-  LEFT JOIN locations lo ON j.location_id = lo.id
-  LEFT JOIN countries ct ON j.country_id = ct.id`;
+  ${JOB_JOINS}`;
+
+// SQLite counts Unicode code points; the renderer counts UTF-16 code units.
+// Keeping one extra code point lets the existing JS detect every truncation,
+// including an emoji at the boundary. Keep highlights for all possibly short rows.
+const HOME_JOBS = `
+  SELECT j.id, j.slug, j.title, j.created_at, j.posted_at,
+    CASE WHEN length(j.description) > ${JOB_DESCRIPTION_PREVIEW_CHARS}
+      THEN substr(j.description, 1, ${JOB_DESCRIPTION_PREVIEW_CHARS + 1}) ELSE j.description END AS description,
+    CASE WHEN length(j.description) <= ${JOB_DESCRIPTION_PREVIEW_CHARS} THEN j.job_highlights END AS job_highlights,
+    j.salary_lower, j.salary_upper, j.salary_currency, j.salary_pay_cycle, j.detected_extensions,
+    CASE WHEN json_valid(j.apply_options) THEN json_extract(j.apply_options, '$[0].link') END AS primary_apply_link,
+    j.location_requirement, j.location_requirement_label, j.english_level_required, j.chinese_friendly,
+    co.name AS company_name, co.slug AS company_slug, co.thumbnail AS company_thumbnail,
+    lo.name_cn AS location_name_cn, lo.slug AS location_slug, ct.name_cn AS country_name_cn, ct.flag_emoji AS country_flag_emoji
+  ${JOB_JOINS}`;
 
 pages.get('/', async (c) => {
   const url = new URL(c.req.url);
@@ -80,7 +96,7 @@ pages.get('/', async (c) => {
   let orderedByRelevance = false;
   // Set when the browse query already returned fully hydrated rows, so the
   // hydrate step below has nothing left to fetch.
-  let hydratedRows: Record<string, unknown>[] | null = null;
+  let hydratedRows: HomeJob[] | null = null;
 
   let valid = true;
   const filterClauses: string[] = ['posted_at >= ?'];
@@ -114,41 +130,34 @@ pages.get('/', async (c) => {
     }
   }
   const waitUntil = waitUntilOf(c);
-  // User-independent filter lists and shortcut pills; identical for every visitor, so served from the fragment cache.
-  // Started before the job query so both are in flight at once.
+  const currentUser = c.get('user');
+  const showDiscovery = page === 1 && !query && !countrySlug && !locationSlug && !salaryRange;
+  const discoveryPromise = showDiscovery ? loadHomeDiscovery(c.env, cutoff, waitUntil).catch(err => {
+    console.error('Home discovery failed:', err);
+    return undefined;
+  }) : undefined;
+  const recommendedPromise = showDiscovery && currentUser ? loadHomeRecommendations(c.env, currentUser.id, cutoff).catch(err => {
+    console.error('Home recommendations failed:', err);
+    return [];
+  }) : [];
   const listsPromise = cachedJson('home:lists', FRAGMENT_TTL.short, async () => {
-    const [countriesResult, locationsResult, topTermsResult, topLocationsResult] = await Promise.all([
+    const [locations, terms, topLocations] = await Promise.all([
       c.env.DB.prepare(
-        `SELECT ct.id, ct.code, ct.name, ct.name_cn, ct.slug, ct.flag_emoji, ct.job_count
-         FROM countries ct
-         WHERE ct.is_active = 1 AND ct.job_count > 0
-         ORDER BY ct.job_count DESC`
-      ).all(),
+        `SELECT name_cn, slug FROM locations
+         WHERE is_active = 1 AND job_count > 0 ORDER BY job_count DESC`
+      ).all<{ name_cn: string; slug: string }>(),
       c.env.DB.prepare(
-        `SELECT lo.id, lo.name, lo.name_cn, lo.slug, lo.country_id, lo.job_count
-         FROM locations lo
-         WHERE lo.is_active = 1 AND lo.job_count > 0
-         ORDER BY lo.job_count DESC`
-      ).all(),
-      c.env.DB.prepare(
-        `SELECT term_cn, slug, job_count FROM search_terms
+        `SELECT term_cn, slug FROM search_terms
          WHERE is_active = 1 AND slug IS NOT NULL AND term_cn IS NOT NULL
          ORDER BY job_count DESC LIMIT 7`
-      ).all(),
+      ).all<{ term_cn: string; slug: string }>(),
       c.env.DB.prepare(
-        `SELECT lo.name_cn, lo.slug, lo.job_count, ct.flag_emoji as country_flag_emoji
-         FROM locations lo
-         LEFT JOIN countries ct ON lo.country_id = ct.id
-         WHERE lo.is_active = 1 AND lo.job_count > 0
-         ORDER BY lo.job_count DESC LIMIT 5`
-      ).all(),
+        `SELECT lo.name_cn, lo.slug, ct.flag_emoji as country_flag_emoji
+         FROM locations lo LEFT JOIN countries ct ON lo.country_id = ct.id
+         WHERE lo.is_active = 1 AND lo.job_count > 0 ORDER BY lo.job_count DESC LIMIT 5`
+      ).all<{ name_cn: string; slug: string; country_flag_emoji: string | null }>(),
     ]);
-    return {
-      countries: (countriesResult.results || []) as unknown as Array<{ id: number; code: string; name: string; name_cn: string; slug: string; job_count: number }>,
-      locations: (locationsResult.results || []) as unknown as Array<{ id: number; name: string; name_cn: string; slug: string; country_id: number; job_count: number }>,
-      topSearchTerms: (topTermsResult.results || []) as unknown as Array<{ term_cn: string; slug: string; job_count: number }>,
-      topLocations: (topLocationsResult.results || []) as unknown as Array<{ name_cn: string; slug: string; job_count: number; country_flag_emoji: string | null }>,
-    };
+    return { locations: locations.results, topSearchTerms: terms.results, topLocations: topLocations.results };
   }, waitUntil);
 
   if (valid) {
@@ -167,12 +176,12 @@ pages.get('/', async (c) => {
       // Page selection runs as a subquery of the hydrate query rather than as a
       // separate D1 call, halving the round trips on the critical path.
       const browseResult = await c.env.DB.prepare(
-        `${JOBS_HYDRATE}
+        `${HOME_JOBS}
          WHERE j.id IN (SELECT id FROM jobs WHERE ${filterClauses.join(' AND ')} ORDER BY created_at DESC LIMIT ? OFFSET ?)
          ORDER BY j.created_at DESC`
-      ).bind(...filterParams, limit + 1, offset).all();
-      hydratedRows = (browseResult.results || []) as unknown as Record<string, unknown>[];
-      allIds = hydratedRows.map((r) => r.id as number);
+      ).bind(...filterParams, limit + 1, offset).all<HomeJob>();
+      hydratedRows = browseResult.results;
+      allIds = hydratedRows.map((r) => r.id);
     }
   }
 
@@ -181,114 +190,91 @@ pages.get('/', async (c) => {
   const jobIds = hasMoreRaw ? allIds.slice(0, limit) : allIds;
 
   const hydrateOrderClause = orderedByRelevance ? '' : ' ORDER BY j.created_at DESC';
-  const [jobsResult, lists] = await Promise.all([
+  const [jobsResult, lists, discovery, recommended, favorites] = await Promise.all([
     hydratedRows
       ? { results: hydratedRows }
       : jobIds.length > 0
-        ? c.env.DB.prepare(`${JOBS_HYDRATE} WHERE j.id IN (${jobIds.join(',')})${hydrateOrderClause}`).all()
+        ? c.env.DB.prepare(`${HOME_JOBS} WHERE j.id IN (${jobIds.join(',')})${hydrateOrderClause}`).all<HomeJob>()
         : { results: [] },
     listsPromise,
+    discoveryPromise,
+    recommendedPromise,
+    currentUser && jobIds.length
+      ? c.env.DB.prepare(`SELECT job_id FROM favorites WHERE user_id = ? AND job_id IN (${jobIds.join(',')})`)
+        .bind(currentUser.id).all<{ job_id: number }>()
+      : { results: [] },
   ]);
 
-  let jobs: Job[];
+  let jobRows = jobsResult.results;
   if (orderedByRelevance) {
-    const jobMap = new Map((jobsResult.results as unknown as Job[]).map((j) => [j.id, j]));
-    jobs = jobIds
-      .map((id) => jobMap.get(id))
-      .filter((j): j is Job => j !== undefined)
-      .map((j) => ({ ...j, company_thumbnail: resolveThumbnail(j.company_thumbnail, c.env.STATIC_URL) }));
-  } else {
-    jobs = ((jobsResult.results || []) as unknown as Job[]).slice(0, limit).map((j) => ({
-      ...j,
-      company_thumbnail: resolveThumbnail(j.company_thumbnail, c.env.STATIC_URL),
-    }));
+    const byId = new Map(jobRows.map((job) => [job.id, job]));
+    jobRows = jobIds.map(id => byId.get(id)).filter((job): job is HomeJob => job !== undefined);
   }
-  const { countries, locations, topSearchTerms, topLocations } = lists;
-
-  const currentUser = c.get('user');
-  let favoritedJobIds = new Set<number>();
-  if (currentUser && jobIds.length > 0) {
-    const favoriteResult = await c.env.DB.prepare(
-      `SELECT job_id FROM favorites WHERE user_id = ? AND job_id IN (${jobIds.join(',')})`
-    ).bind(currentUser.id).all<{ job_id: number }>();
-    favoritedJobIds = new Set((favoriteResult.results || []).map((row) => row.job_id));
-  }
-
-  const showDiscovery = page === 1 && !query && !countrySlug && !locationSlug && !salaryRange;
-  let newCompanies: Array<{ name: string; slug: string; job_count: number; thumbnail?: string }> = [];
-  let topSalaryJobs: Array<{ slug: string; title: string; company_name: string | null; salary_label: string }> = [];
-  let recommended: Array<{ slug: string; title: string; company_name: string | null; location_label: string }> = [];
-  let chineseFriendlyCount = 0;
-  let noEnglishCount = 0;
-  if (showDiscovery) {
-    try {
-      const [discovery, recIds] = await Promise.all([
-        // Same for every visitor: new employers, top salaries, collection counts.
-        cachedJson('home:discovery', FRAGMENT_TTL.short, async () => {
-          const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 19).replace('T', ' ');
-          const [companiesRes, salaryRes, countsRes] = await Promise.all([
-            c.env.DB.prepare(
-              `SELECT name, slug, job_count, thumbnail FROM companies WHERE created_at >= ? AND job_count > 0 ORDER BY job_count DESC, id DESC LIMIT 12`
-            ).bind(weekAgo).all<{ name: string; slug: string; job_count: number; thumbnail: string | null }>(),
-            c.env.DB.prepare(`
-              SELECT j.slug, j.title, j.salary_lower, j.salary_upper, j.salary_currency, j.salary_pay_cycle, co.name as company_name
-              FROM jobs j LEFT JOIN companies co ON co.id = j.company_id
-              WHERE j.created_at >= ? AND j.salary_upper > 0 AND ${monthlySalarySql('j.salary_upper')} < 1000000
-              ORDER BY ${monthlySalarySql('j.salary_upper')} DESC LIMIT 5
-            `).bind(weekAgo).all<{ slug: string; title: string; salary_lower: number; salary_upper: number; salary_currency: string; salary_pay_cycle: string; company_name: string | null }>(),
-            c.env.DB.prepare(
-              `SELECT SUM(chinese_friendly) as cf, SUM(CASE WHEN english_level_required = 'none' THEN 1 ELSE 0 END) as ne FROM jobs WHERE posted_at >= ?`
-            ).bind(cutoff).first<{ cf: number | null; ne: number | null }>(),
-          ]);
-          return {
-            newCompanies: (companiesRes.results || []).map((co) => ({
-              name: co.name, slug: co.slug, job_count: co.job_count,
-              thumbnail: resolveThumbnail(co.thumbnail, c.env.STATIC_URL),
-            })),
-            topSalaryJobs: (salaryRes.results || []).map((j) => ({
-              slug: j.slug, title: j.title, company_name: j.company_name,
-              salary_label: formatSalary(j.salary_lower, j.salary_upper, j.salary_currency, j.salary_pay_cycle),
-            })),
-            chineseFriendlyCount: countsRes?.cf ?? 0,
-            noEnglishCount: countsRes?.ne ?? 0,
-          };
-        }, waitUntil),
-        currentUser ? recommendJobIdsForUser(c.env, currentUser.id, 5).catch(() => [] as number[]) : Promise.resolve([] as number[]),
-      ]);
-      newCompanies = discovery.newCompanies;
-      topSalaryJobs = discovery.topSalaryJobs;
-      chineseFriendlyCount = discovery.chineseFriendlyCount;
-      noEnglishCount = discovery.noEnglishCount;
-      if (recIds.length > 0) {
-        const recRes = await c.env.DB.prepare(`
-          SELECT j.id, j.slug, j.title, co.name as company_name, lo.name_cn as location_name_cn, ct.name_cn as country_name_cn
-          FROM jobs j LEFT JOIN companies co ON co.id = j.company_id
-          LEFT JOIN locations lo ON lo.id = j.location_id LEFT JOIN countries ct ON ct.id = j.country_id
-          WHERE j.id IN (${recIds.join(',')}) AND j.posted_at >= ?
-        `).bind(cutoff).all<{ id: number; slug: string; title: string; company_name: string | null; location_name_cn: string | null; country_name_cn: string | null }>();
-        const recMap = new Map((recRes.results || []).map((r) => [r.id, r]));
-        recommended = recIds.map((id) => recMap.get(id)).filter((r): r is NonNullable<typeof r> => !!r).slice(0, 5).map((r) => ({
-          slug: r.slug, title: r.title, company_name: r.company_name,
-          location_label: [r.location_name_cn, r.country_name_cn].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ') || '远程',
-        }));
-      }
-    } catch (err) {
-      console.error('Home discovery failed:', err instanceof Error ? err.message : err);
-    }
-  }
-
-  const html = homePage(jobs, countries, locations, page, hasMore, {
+  const jobs = jobRows.slice(0, limit).map(j => ({
+    ...j, company_thumbnail: resolveThumbnail(j.company_thumbnail, c.env.STATIC_URL),
+  }));
+  const favoritedJobIds = new Set(favorites.results.map(row => row.job_id));
+  // An unavailable discovery query renders the list with default sidebar counts.
+  // Let the next visitor retry instead of caching those defaults.
+  if (showDiscovery && !discovery) c.header('Cache-Control', 'no-store');
+  const html = homePage(jobs, lists.locations, page, hasMore, {
     query, countrySlug, locationSlug, salaryRange,
     gaId: c.env.GA_ID, siteUrl: c.env.SITE_URL, staticUrl: c.env.STATIC_URL,
-    topSearchTerms, topLocations,
+    topSearchTerms: lists.topSearchTerms, topLocations: lists.topLocations,
     feishuGroupLink: c.env.FEISHU_GROUP_LINK,
     telegramChannelUrl: 'https://t.me/yuanchengdao',
     user: currentUser,
     favoritedJobIds,
-    newCompanies, topSalaryJobs, recommended, chineseFriendlyCount, noEnglishCount,
+    ...discovery, recommended,
   });
   return c.html(html);
 });
+
+function loadHomeDiscovery(env: Env, cutoff: string, waitUntil: ReturnType<typeof waitUntilOf>) {
+  return cachedJson('home:discovery', FRAGMENT_TTL.short, async () => {
+    const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 19).replace('T', ' ');
+    const [companies, salaries, counts] = await Promise.all([
+      env.DB.prepare(
+        `SELECT name, slug, job_count, thumbnail FROM companies
+         WHERE created_at >= ? AND job_count > 0 ORDER BY job_count DESC, id DESC LIMIT 6`
+      ).bind(weekAgo).all<{ name: string; slug: string; job_count: number; thumbnail: string | null }>(),
+      env.DB.prepare(`
+        SELECT j.slug, j.title, j.salary_lower, j.salary_upper, j.salary_currency, j.salary_pay_cycle, co.name as company_name
+        FROM jobs j LEFT JOIN companies co ON co.id = j.company_id
+        WHERE j.created_at >= ? AND j.salary_upper > 0 AND ${monthlySalarySql('j.salary_upper')} < 1000000
+        ORDER BY ${monthlySalarySql('j.salary_upper')} DESC LIMIT 5
+      `).bind(weekAgo).all<{ slug: string; title: string; salary_lower: number; salary_upper: number; salary_currency: string; salary_pay_cycle: string; company_name: string | null }>(),
+      env.DB.prepare(`SELECT
+        (SELECT COUNT(*) FROM jobs WHERE chinese_friendly = 1 AND posted_at >= ?) AS cf,
+        (SELECT COUNT(*) FROM jobs WHERE english_level_required = 'none' AND posted_at >= ?) AS ne`
+      ).bind(cutoff, cutoff).first<{ cf: number; ne: number }>(),
+    ]);
+    return {
+      newCompanies: companies.results.map(co => ({ ...co, thumbnail: resolveThumbnail(co.thumbnail, env.STATIC_URL) })),
+      topSalaryJobs: salaries.results.map(j => ({
+        slug: j.slug, title: j.title, company_name: j.company_name,
+        salary_label: formatSalary(j.salary_lower, j.salary_upper, j.salary_currency, j.salary_pay_cycle),
+      })),
+      chineseFriendlyCount: counts?.cf ?? 0,
+      noEnglishCount: counts?.ne ?? 0,
+    };
+  }, waitUntil);
+}
+
+async function loadHomeRecommendations(env: Env, userId: number, cutoff: string) {
+  const ids = await recommendJobIdsForUser(env, userId, 5);
+  if (!ids.length) return [];
+  const result = await env.DB.prepare(`
+    SELECT j.id, j.slug, j.title, co.name as company_name, lo.name_cn as location_name_cn, ct.name_cn as country_name_cn
+    ${JOB_JOINS}
+    WHERE j.id IN (${ids.join(',')}) AND j.posted_at >= ?
+  `).bind(cutoff).all<{ id: number; slug: string; title: string; company_name: string | null; location_name_cn: string | null; country_name_cn: string | null }>();
+  const byId = new Map(result.results.map(row => [row.id, row]));
+  return ids.map(id => byId.get(id)).filter((row): row is NonNullable<typeof row> => !!row).slice(0, 5).map(row => ({
+    slug: row.slug, title: row.title, company_name: row.company_name,
+    location_label: [row.location_name_cn, row.country_name_cn].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ') || '远程',
+  }));
+}
 
 pages.get('/job/:slug', async (c) => {
   const slug = c.req.param('slug');

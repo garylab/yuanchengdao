@@ -3,8 +3,7 @@
  *
  * Fragments are stored under a synthetic origin that never reaches the browser,
  * so the zone's Browser Cache TTL override (which broke HTML caching before)
- * cannot touch them. Only user-independent data may be cached here; HTML
- * responses keep `private, no-store`.
+ * cannot touch them. Only user-independent data may be cached here.
  */
 const FRAGMENT_ORIGIN = 'https://fragments.yuanchengdao.internal/';
 

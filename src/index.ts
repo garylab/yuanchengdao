@@ -23,14 +23,13 @@ import { activeCutoff } from './utils/helpers';
 import { appScript, appScriptAssetFilename } from './public/app';
 import { appStyles, appStylesAssetFilename } from './public/styles';
 import { sessionMiddleware } from './middleware/session';
-import { htmlCacheMiddleware } from './middleware/cache';
+import { anonymousHomeCache, htmlCacheMiddleware } from './middleware/cache';
 
 const app = new Hono<{ Bindings: Env; Variables: AppVariables }>();
 
 // Anonymous metrics need neither session resolution in D1 nor API-wide CORS.
 app.route('/', interactions);
 app.use('*', htmlCacheMiddleware);
-app.use('*', sessionMiddleware);
 
 app.use('/api/*', async (c, next) => {
   const path = c.req.path;
@@ -79,6 +78,10 @@ app.get(`/css/${appStylesAssetFilename}`, (c) => {
   c.header('Cache-Control', 'public, max-age=31536000, immutable');
   return c.body(appStyles);
 });
+
+// Public assets above do not need a D1 session lookup.
+app.use('*', sessionMiddleware);
+app.use('/', anonymousHomeCache);
 
 app.route('/', feeds);
 app.route('/', og);
