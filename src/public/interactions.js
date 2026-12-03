@@ -45,6 +45,15 @@
     else if (timer === undefined) timer = setTimeout(() => flush(false), 800);
   }
 
+  function renderMetric(label, value, minimum) {
+    if (!label) return false;
+    const visible = value >= minimum;
+    // The label and its icon share a wrapper.
+    label.parentElement.classList.toggle('hidden', !visible);
+    label.textContent = visible ? String(value) : '';
+    return visible;
+  }
+
   function readCounts(elements) {
     const pending = new Map();
     for (const counts of elements) {
@@ -65,13 +74,14 @@
             const total = result.jobs[id];
             if (!total) continue;
             for (const counts of pending.get(id)) {
-              counts.querySelector('[data-viewers]').textContent = String(total.viewers);
-              const applicants = counts.querySelector('[data-applicants]');
-              if (applicants) applicants.textContent = String(total.applicants);
-              counts.title = '累计查看 ' + total.views + ' 次' +
-                (applicants ? '，点击申请 ' + total.applies + ' 次' : '') + '。访客按浏览器去重，数据定期更新。';
+              const showViewers = renderMetric(counts.querySelector('[data-viewers]'), total.viewers, 10);
+              const showApplicants = renderMetric(counts.querySelector('[data-applicants]'), total.applicants, 1);
+              const details = [];
+              if (showViewers) details.push('累计查看 ' + total.views + ' 次');
+              if (showApplicants) details.push('点击申请 ' + total.applies + ' 次');
+              counts.title = details.length ? details.join('，') + '。访客按浏览器去重，数据定期更新。' : '';
               counts.dataset.updated = String(Date.now());
-              counts.hidden = false;
+              counts.hidden = !showViewers && !showApplicants;
             }
           }
         })
