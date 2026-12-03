@@ -1,3 +1,4 @@
+import { jobInteractionCounts } from './jobRow';
 import { AuthUser, Job } from '../types';
 import { layout } from './layout';
 import { timeAgo, jobDisplayTimestamp, formatSalary, escapeHtml, rewriteUtm, breadcrumb, companyLogo, locationRequirementBadge, englishLevelBadge, jobDescriptionPreview } from '../utils/helpers';
@@ -67,6 +68,7 @@ function renderJobRow(job: Job): string {
       <div class="job-expand hidden px-4 pb-4">
         <div class="border-t border-surface-100 pt-4">
           <div class="text-sm text-surface-600 leading-relaxed mb-4 whitespace-pre-line" data-job-desc>${escapeHtml(descPreview.text)}</div>
+          ${jobInteractionCounts}
           <div data-job-highlights>${highlights.length > 0 ? `
             <div class="mb-4 space-y-3">
               ${highlights.map(h => `
@@ -83,7 +85,7 @@ function renderJobRow(job: Job): string {
             <div class="flex items-center gap-3">
               ${primaryApply ? `
                 <a href="${escapeHtml(primaryApply)}" target="_blank" rel="noopener noreferrer"
-                  class="apply-btn inline-block bg-brand-500 text-white px-6 py-2 rounded text-sm font-medium hover:bg-brand-600 transition no-underline"
+                  class="apply-btn inline-block bg-brand-500 text-white px-5 py-2 rounded-full text-sm font-medium hover:bg-brand-600 transition no-underline"
                   data-from="company-list" data-job="${escapeHtml(job.title)}" data-company="${escapeHtml(job.company_name || '')}">
                   申请
                 </a>
@@ -135,12 +137,12 @@ export function companyDetailPage(company: CompanyInfo, jobs: Job[], page: numbe
   const content = `
     ${bc}
     <div class="max-w-5xl mx-auto px-4 mt-4">
-      <div class="bg-white rounded shadow-sm border border-surface-200 p-6 mb-4">
+      <div class="py-4 sm:py-6 mb-3">
         <div class="flex flex-col sm:flex-row sm:items-start gap-4">
           ${logo}
           <div class="flex-1 min-w-0">
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <h1 class="text-xl font-bold text-surface-900">${escapeHtml(company.name)}</h1>
+              <h1 class="text-xl sm:text-2xl font-semibold text-surface-900">${escapeHtml(company.name)}</h1>
               <a href="/account?kind=company&company=${company.id}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-brand-200 bg-brand-50 text-brand-600 text-sm font-medium hover:bg-brand-100 transition no-underline">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
                 订阅该公司新职位
@@ -148,7 +150,7 @@ export function companyDetailPage(company: CompanyInfo, jobs: Job[], page: numbe
             </div>
             <div class="flex flex-wrap items-center gap-3 mt-1 text-sm text-surface-400">
               ${location ? `<span>${company.country_flag_emoji || '🌍'} ${escapeHtml(location)}</span>` : ''}
-              ${company.website ? `<a href="${escapeHtml(company.website)}" target="_blank" rel="noopener nofollow" class="text-brand-500 hover:text-brand-600 no-underline">${escapeHtml(websiteHost)} ↗</a>` : ''}
+              ${company.website ? `<a data-stats-action="company_website" href="${escapeHtml(company.website)}" target="_blank" rel="noopener nofollow" class="text-brand-500 hover:text-brand-600 no-underline">${escapeHtml(websiteHost)} ↗</a>` : ''}
               <span>远程招聘中</span>
             </div>
             ${company.description ? `<p class="text-sm text-surface-600 leading-relaxed mt-3">${escapeHtml(company.description)}</p>` : ''}
@@ -157,7 +159,7 @@ export function companyDetailPage(company: CompanyInfo, jobs: Job[], page: numbe
         ${statsHtml}
       </div>
 
-      <div class="bg-white rounded shadow-sm border border-surface-200 overflow-hidden">
+      <div class="border-t border-surface-200">
         ${jobs.map(j => renderJobRow(j)).join('')}
       </div>
       ${(page > 1 || hasMore) ? `

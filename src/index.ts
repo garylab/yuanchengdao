@@ -13,6 +13,8 @@ import jobSubmissions from './routes/jobSubmissions';
 import taxonomy from './routes/taxonomy';
 import feeds from './routes/feeds';
 import og from './routes/og';
+import interactions from './routes/interactions';
+import interactionReport from './routes/interactionReport';
 import { syncJobs, recountEntityJobs } from './services/jobSync';
 import { deliverSubscriptionAlerts } from './services/subscriptions';
 import { runWeeklyDigest } from './services/weekly';
@@ -25,6 +27,8 @@ import { htmlCacheMiddleware } from './middleware/cache';
 
 const app = new Hono<{ Bindings: Env; Variables: AppVariables }>();
 
+// Anonymous metrics need neither session resolution in D1 nor API-wide CORS.
+app.route('/', interactions);
 app.use('*', htmlCacheMiddleware);
 app.use('*', sessionMiddleware);
 
@@ -88,6 +92,7 @@ app.route('/', feedback);
 app.route('/', account);
 app.route('/', jobSubmissions);
 app.route('/', taxonomy);
+app.route('/', interactionReport);
 
 app.get('/robots.txt', (c) => {
   // Signed-in and admin surfaces render nothing a crawler can use, and every
@@ -267,6 +272,8 @@ app.notFound((c) => {
     </html>
   `, 404);
 });
+
+export { InteractionBuffer } from './services/interactionBuffer';
 
 export default {
   fetch: app.fetch,

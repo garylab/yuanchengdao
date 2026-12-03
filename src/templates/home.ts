@@ -1,3 +1,4 @@
+import { jobInteractionCounts, newJobLabel } from './jobRow';
 import { AuthUser, Job } from '../types';
 import { layout } from './layout';
 import { timeAgo, jobDisplayTimestamp, formatSalary, escapeHtml, rewriteUtm, companyLogo, locationRequirementBadge, englishLevelBadge, scheduleTypeBadge, chineseFriendlyBadge, jobDescriptionPreview, EAGER_LOGO_ROWS } from '../utils/helpers';
@@ -16,8 +17,8 @@ function renderJobRow(job: Job, isNew: boolean = false, favorited = false, showF
     .join(', ') || '远程';
   const flag = job.country_flag_emoji || '🌍';
   const locationLink = job.location_slug
-    ? `<a href="/location/${escapeHtml(job.location_slug)}" class="text-xs text-surface-400 hover:text-brand-500 transition no-underline flex-shrink-0">${flag} ${escapeHtml(locationLabel)}</a>`
-    : `<span class="text-xs text-surface-400 flex-shrink-0">${flag} ${escapeHtml(locationLabel)}</span>`;
+    ? `<a href="/location/${escapeHtml(job.location_slug)}" class="text-xs text-surface-400 hover:text-brand-500 transition no-underline max-w-full break-words">${flag} ${escapeHtml(locationLabel)}</a>`
+    : `<span class="text-xs text-surface-400 max-w-full break-words">${flag} ${escapeHtml(locationLabel)}</span>`;
 
   const descPreview = jobDescriptionPreview(job.description);
   // When the preview is cut short the highlights come down with the full text.
@@ -33,17 +34,17 @@ function renderJobRow(job: Job, isNew: boolean = false, favorited = false, showF
 
   return `
     <div class="job-row border-b border-surface-100" data-job-id="${job.id}" data-desc-full="${descPreview.truncated ? '0' : '1'}">
-      <div class="job-row-header flex items-center gap-4 px-4 py-4 cursor-pointer select-none">
+      <div class="job-row-header flex items-center gap-3 sm:gap-4 px-1.5 sm:px-3 py-4 cursor-pointer select-none">
         ${logo}
 
         <div class="flex-1 min-w-0">
           <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <a href="/job/${escapeHtml(job.slug)}" class="job-title font-semibold text-surface-900 text-sm sm:text-base hover:text-brand-500 transition no-underline">${escapeHtml(job.title)}</a>
+            <a href="/job/${escapeHtml(job.slug)}" class="job-title min-w-0 break-words font-semibold text-surface-900 text-sm sm:text-base hover:text-brand-500 transition no-underline">${escapeHtml(job.title)}</a>
             ${job.company_slug
-              ? `<a href="/company/${escapeHtml(job.company_slug)}" class="text-sm text-surface-500 hover:text-brand-500 transition no-underline flex-shrink-0">${escapeHtml(job.company_name || '')}</a>`
-              : `<span class="text-sm text-surface-500 flex-shrink-0">${escapeHtml(job.company_name || '')}</span>`
+              ? `<a href="/company/${escapeHtml(job.company_slug)}" class="text-sm text-surface-500 hover:text-brand-500 transition no-underline min-w-0 max-w-full break-words">${escapeHtml(job.company_name || '')}</a>`
+              : `<span class="text-sm text-surface-500 min-w-0 max-w-full break-words">${escapeHtml(job.company_name || '')}</span>`
             }
-            ${isNew ? `<img src="/new2x.webp" alt="New" width="34" height="16" decoding="async" class="h-4 flex-shrink-0">` : ''}
+            ${isNew ? newJobLabel : ''}
           </div>
           <div class="flex flex-wrap items-center gap-2 mt-1.5">
             ${locationLink}
@@ -63,10 +64,11 @@ function renderJobRow(job: Job, isNew: boolean = false, favorited = false, showF
         </div>
       </div>
 
-      <div class="job-expand hidden px-4 pb-4">
-        <div class="ml-16 border-t border-surface-100 pt-4">
-          <div class="text-sm text-surface-600 leading-relaxed mb-4 whitespace-pre-line" data-job-desc>${escapeHtml(descPreview.text)}</div>
+      <div class="job-expand hidden px-1.5 sm:px-3 pb-4">
+        <div class="sm:ml-16 border-t border-surface-100 pt-4">
+          <div class="text-sm text-surface-600 leading-relaxed mb-4 whitespace-pre-line break-words" data-job-desc>${escapeHtml(descPreview.text)}</div>
 
+          ${jobInteractionCounts}
           <div data-job-highlights>${highlights.length > 0 ? `
             <div class="mb-4 space-y-3">
               ${highlights.map(h => `
@@ -174,22 +176,22 @@ export function homePage(jobs: Job[], countries: CountryFilter[], locations: Loc
   const hasFilters = !!(locationSlug || salaryRange);
   const hasShortcuts = topLocations.length > 0 || topSearchTerms.length > 0;
   const filterBar = `
-    <div class="px-4 py-3 flex flex-wrap items-center gap-2">
-      <form action="/" method="GET" class="relative flex-1 min-w-[200px] max-w-md">
+    <div class="flex flex-wrap items-center gap-2">
+      <form action="/" method="GET" class="relative w-full min-w-0 sm:w-auto sm:min-w-[12rem] sm:flex-1 sm:max-w-md">
         <input type="text" name="q" value="${query ? escapeHtml(query) : ''}"
-          placeholder="搜索职位..."
-          class="w-full px-3 py-1.5 rounded border border-surface-200 text-sm outline-none focus:ring-1 focus:ring-brand-300 focus:border-brand-300 placeholder:text-surface-400">
-        <button type="submit" class="absolute right-1.5 top-1/2 -translate-y-1/2 text-surface-400 hover:text-brand-500 transition">
+          placeholder="搜索职位" aria-label="搜索职位"
+          class="w-full px-3 pr-10 h-10 rounded-xl border border-surface-200 bg-surface-50 text-sm outline-none focus:ring-1 focus:ring-brand-300 focus:border-brand-300 placeholder:text-surface-400">
+        <button type="submit" aria-label="搜索" class="absolute right-1 top-1/2 p-2 -translate-y-1/2 text-surface-400 hover:text-brand-500 transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         </button>
       </form>
 
       <div class="filter-dropdown relative" data-param="location">
-        <button type="button" class="filter-btn flex items-center justify-between w-32 px-3 py-1.5 rounded border text-sm transition ${locationSlug ? 'border-brand-300 bg-brand-50 text-brand-600' : 'border-surface-200 bg-white text-surface-600 hover:border-surface-300'}">
-          <span class="filter-label">${activeLocation ? escapeHtml(activeLocation.name_cn) : '位置'}</span>
-          <svg class="w-3.5 h-3.5 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        <button type="button" class="filter-btn flex items-center justify-between gap-2 w-24 sm:w-28 px-3 h-10 rounded-full border text-sm transition ${locationSlug ? 'border-brand-300 bg-brand-50 text-brand-600' : 'border-surface-200 bg-white text-surface-600 hover:border-surface-300'}">
+          <span class="filter-label truncate">${activeLocation ? escapeHtml(activeLocation.name_cn) : '位置'}</span>
+          <svg class="w-3.5 h-3.5 shrink-0 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </button>
-        <div class="filter-panel hidden absolute top-full left-0 mt-1 bg-white border border-surface-200 rounded shadow-lg z-50 w-72 max-h-72 overflow-hidden">
+        <div class="filter-panel hidden absolute top-full left-0 mt-1 bg-white border border-surface-200 rounded-xl shadow-md z-50 w-72 max-w-[calc(100vw-2rem)] max-h-72 overflow-hidden">
           <div class="p-2 border-b border-surface-100">
             <input type="text" class="filter-search w-full px-2 py-1.5 text-sm border border-surface-200 rounded outline-none focus:ring-1 focus:ring-brand-300" placeholder="搜索位置...">
           </div>
@@ -200,18 +202,18 @@ export function homePage(jobs: Job[], countries: CountryFilter[], locations: Loc
       </div>
 
       <div class="filter-dropdown relative" data-param="salary">
-        <button type="button" class="filter-btn flex items-center justify-between w-32 px-3 py-1.5 rounded border text-sm transition ${salaryRange ? 'border-brand-300 bg-brand-50 text-brand-600' : 'border-surface-200 bg-white text-surface-600 hover:border-surface-300'}">
-          <span class="filter-label">${activeSalary && salaryRange ? activeSalary.label : '薪资'}</span>
-          <svg class="w-3.5 h-3.5 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        <button type="button" class="filter-btn flex items-center justify-between gap-2 w-24 sm:w-28 px-3 h-10 rounded-full border text-sm transition ${salaryRange ? 'border-brand-300 bg-brand-50 text-brand-600' : 'border-surface-200 bg-white text-surface-600 hover:border-surface-300'}">
+          <span class="filter-label truncate">${activeSalary && salaryRange ? activeSalary.label : '薪资'}</span>
+          <svg class="w-3.5 h-3.5 shrink-0 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </button>
-        <div class="filter-panel hidden absolute top-full left-0 mt-1 bg-white border border-surface-200 rounded shadow-lg z-50 w-56 max-h-72 overflow-hidden">
+        <div class="filter-panel hidden absolute top-full right-0 mt-1 bg-white border border-surface-200 rounded-xl shadow-md z-50 w-44 sm:w-56 max-h-72 overflow-hidden">
           <ul class="overflow-y-auto max-h-60">
             ${salaryOptions}
           </ul>
         </div>
       </div>
 
-      ${hasFilters || query ? `<a href="/" class="text-xs text-surface-400 hover:text-brand-500 transition">清除</a>` : ''}
+      ${hasFilters || query ? `<a href="/" data-stats-action="filter_clear" class="text-xs text-surface-400 hover:text-brand-500 transition">清除</a>` : ''}
       ${(() => {
         const params = new URLSearchParams();
         if (query) { params.set('kind', 'keyword'); params.set('q', query); }
@@ -219,7 +221,7 @@ export function homePage(jobs: Job[], countries: CountryFilter[], locations: Loc
         if (salaryRange) params.set('salary', salaryRange);
         const href = `/account${params.toString() ? `?${params.toString()}` : ''}`;
         const label = query ? '订阅此搜索' : (hasFilters ? '订阅此筛选' : '订阅新职位');
-        return `<a href="${href}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-brand-200 bg-brand-50 text-brand-600 text-xs font-medium hover:bg-brand-100 transition no-underline whitespace-nowrap" title="${user ? '把当前条件保存为订阅' : '登录后可订阅新职位提醒'}">
+        return `<a href="${href}" data-stats-action="${query ? 'subscribe_search' : hasFilters ? 'subscribe_filter' : 'subscribe_jobs'}" class="inline-flex items-center gap-1 py-2 text-brand-700 text-xs font-medium hover:underline transition no-underline whitespace-nowrap" title="${user ? '把当前条件保存为订阅' : '登录后可订阅新职位提醒'}">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>${label}
         </a>`;
       })()}
@@ -227,7 +229,7 @@ export function homePage(jobs: Job[], countries: CountryFilter[], locations: Loc
       <div class="flex items-center gap-4 ml-auto text-xs">
         ${feishuGroupLink ? `
         <div class="qr-hover-wrap relative inline-flex">
-          <a href="${escapeHtml(feishuGroupLink)}" target="_blank" class="inline-flex items-center gap-0.5 no-underline text-brand-500 hover:text-brand-600 font-medium transition"><img src="/feishu.svg" alt="" width="14" height="14" decoding="async" class="w-3.5 h-3.5">飞书群</a>
+          <a data-stats-action="feishu_group" href="${escapeHtml(feishuGroupLink)}" target="_blank" class="inline-flex items-center gap-1 no-underline text-surface-500 hover:text-brand-700 transition"><img src="/feishu.svg" alt="" width="14" height="14" decoding="async" class="w-3.5 h-3.5">飞书群</a>
           <div class="qr-hover-popover hidden absolute right-0 top-full mt-2 bg-white border border-surface-200 rounded-lg shadow-xl z-50 p-3" style="width:200px;height:228px" data-qr-src="/qr-code-feishu-yuanchengdao.png">
             <p class="text-xs text-surface-400 text-center mt-1">扫码加入飞书群</p>
           </div>
@@ -235,7 +237,7 @@ export function homePage(jobs: Job[], countries: CountryFilter[], locations: Loc
         ` : ''}
         ${telegramChannelUrl ? `
         <div class="qr-hover-wrap relative inline-flex">
-          <a href="${escapeHtml(telegramChannelUrl)}" target="_blank" class="inline-flex items-center gap-1 no-underline text-surface-400 hover:text-brand-500 transition"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="#26A5E4"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.12.12 0 00-.07-.2c-.08-.06-.2-.04-.28-.02-.12.03-2.07 1.32-5.84 3.87-.55.38-1.05.56-1.5.55-.49-.01-1.44-.28-2.15-.51-.87-.28-1.56-.43-1.5-.92.03-.25.38-.51 1.05-.78 4.12-1.79 6.87-2.97 8.26-3.54 3.93-1.64 4.75-1.92 5.28-1.93.12 0 .37.03.54.18.14.12.18.28.2.46 0 .06.01.24 0 .37z"/></svg>TG频道</a>
+          <a data-stats-action="telegram_channel" href="${escapeHtml(telegramChannelUrl)}" target="_blank" class="inline-flex items-center gap-1 no-underline text-surface-400 hover:text-brand-500 transition"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="#26A5E4"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.12.12 0 00-.07-.2c-.08-.06-.2-.04-.28-.02-.12.03-2.07 1.32-5.84 3.87-.55.38-1.05.56-1.5.55-.49-.01-1.44-.28-2.15-.51-.87-.28-1.56-.43-1.5-.92.03-.25.38-.51 1.05-.78 4.12-1.79 6.87-2.97 8.26-3.54 3.93-1.64 4.75-1.92 5.28-1.93.12 0 .37.03.54.18.14.12.18.28.2.46 0 .06.01.24 0 .37z"/></svg>TG频道</a>
           <div class="qr-hover-popover hidden absolute right-0 top-full mt-2 bg-white border border-surface-200 rounded-lg shadow-xl z-50 p-3" style="width:200px;height:228px" data-qr-src="/qr-code-telegram-yuanchengdao.png">
             <p class="text-xs text-surface-400 text-center mt-1">扫码加入TG频道</p>
           </div>
@@ -244,80 +246,64 @@ export function homePage(jobs: Job[], countries: CountryFilter[], locations: Loc
       </div>
     </div>
     ${hasShortcuts ? `
-    <div class="px-4 pt-1 pb-3 mt-1 flex items-center gap-x-3 gap-y-1 flex-wrap overflow-x-auto text-xs text-surface-400">
-      ${topLocations.length > 0 ? '<span class="font-semibold text-surface-600">热门位置：</span>' : ''}
-      ${topLocations.length > 0 ? topLocations.map(l =>
-        `<a href="/location/${escapeHtml(l.slug)}" class="hover:text-brand-500 transition no-underline whitespace-nowrap">${l.country_flag_emoji || '🌍'} ${escapeHtml(l.name_cn)}</a>`
-      ).join('') : ''}
-      ${topLocations.length > 0 && topSearchTerms.length > 0 ? '<span class="text-surface-200 mx-2">|</span>' : ''}
-      ${topSearchTerms.length > 0 ? '<span class="font-semibold text-surface-600">热门岗位：</span>' : ''}
-      ${topSearchTerms.length > 0 ? topSearchTerms.map(t =>
-        `<a href="/category/${escapeHtml(t.slug)}" class="hover:text-brand-500 transition no-underline whitespace-nowrap">${escapeHtml(t.term_cn)}</a>`
-      ).join('') : ''}
+    <div class="mt-3 space-y-1.5 text-xs text-surface-500">
+      ${topLocations.length > 0 ? `
+        <div class="flex items-baseline gap-3">
+          <span class="shrink-0 font-medium">热门位置</span>
+          <div class="min-w-0 flex gap-x-3 gap-y-1 overflow-x-auto sm:flex-wrap">${topLocations.map(l =>
+            `<a href="/location/${escapeHtml(l.slug)}" class="py-0.5 whitespace-nowrap text-surface-600 hover:text-brand-700">${l.country_flag_emoji || '🌍'} ${escapeHtml(l.name_cn)}</a>`
+          ).join('')}</div>
+        </div>` : ''}
+      ${topSearchTerms.length > 0 ? `
+        <div class="flex items-baseline gap-3">
+          <span class="shrink-0 font-medium">热门岗位</span>
+          <div class="min-w-0 flex gap-x-3 gap-y-1 overflow-x-auto sm:flex-wrap">${topSearchTerms.map(t =>
+            `<a href="/category/${escapeHtml(t.slug)}" class="py-0.5 whitespace-nowrap text-surface-600 hover:text-brand-700">${escapeHtml(t.term_cn)}</a>`
+          ).join('')}</div>
+        </div>` : ''}
     </div>
     ` : ''}`;
 
   const showDiscovery = page === 1 && !query && !hasFilters;
+  const entryClass = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-surface-50 rounded-full text-surface-700 hover:text-brand-700 hover:bg-surface-100 transition';
   const quickEntries = showDiscovery ? `
-    <div class="max-w-5xl mx-auto mt-3 flex flex-wrap gap-2 text-xs">
-      <a href="/jobs/english-none" class="px-3 py-1.5 rounded-full bg-white border border-surface-200 text-surface-700 hover:border-brand-300 hover:text-brand-600 transition no-underline">🗣️ 未标明英语要求 <span class="text-surface-400">${noEnglishCount}</span></a>
-      <a href="/jobs/chinese" class="px-3 py-1.5 rounded-full bg-white border border-surface-200 text-surface-700 hover:border-brand-300 hover:text-brand-600 transition no-underline">🇨🇳 中文岗位 <span class="text-surface-400">${chineseFriendlyCount}</span></a>
-      <a href="/salary-report" class="px-3 py-1.5 rounded-full bg-white border border-surface-200 text-surface-700 hover:border-brand-300 hover:text-brand-600 transition no-underline">💰 薪资报告</a>
-      <a href="/weekly-reports" class="px-3 py-1.5 rounded-full bg-white border border-surface-200 text-surface-700 hover:border-brand-300 hover:text-brand-600 transition no-underline">📰 本周周报</a>
-    </div>` : '';
+    <nav aria-label="快捷入口" class="mt-4 flex flex-wrap gap-1.5 text-xs">
+      <a href="/jobs/english-none" class="${entryClass}">未标明英语要求 <span class="text-surface-500">${noEnglishCount}</span></a>
+      <a href="/jobs/chinese" class="${entryClass}">中文岗位 <span class="text-surface-500">${chineseFriendlyCount}</span></a>
+      <a href="/salary-report" class="${entryClass}">薪资报告</a>
+      <a href="/weekly-reports" class="${entryClass}">本周周报</a>
+    </nav>` : '';
   const discoveryCols: string[] = [];
   if (showDiscovery && recommended.length > 0) {
     discoveryCols.push(`
-      <div class="bg-white rounded border border-surface-200 p-4">
-        <div class="flex items-center justify-between mb-2"><h3 class="text-sm font-bold text-surface-900">为你推荐</h3><a href="/favorites" class="text-xs text-surface-400 hover:text-brand-500 no-underline">基于收藏</a></div>
-        <ul class="space-y-2">${recommended.slice(0, 5).map((j) => `<li class="min-w-0"><a href="/job/${escapeHtml(j.slug)}" class="text-sm text-surface-800 hover:text-brand-600 no-underline line-clamp-1">${escapeHtml(j.title)}</a><div class="text-xs text-surface-400 truncate">${escapeHtml(j.company_name || '')} · ${escapeHtml(j.location_label)}</div></li>`).join('')}</ul>
-      </div>`);
+      <section class="py-4 first:pt-0">
+        <div class="flex items-center justify-between mb-3"><h3 class="text-sm font-semibold text-surface-900">为你推荐</h3><a href="/favorites" class="text-xs text-surface-400 hover:text-brand-500 no-underline">基于收藏</a></div>
+        <ul class="space-y-3">${recommended.slice(0, 5).map((j) => `<li class="min-w-0"><a data-stats-action="recommended_job" href="/job/${escapeHtml(j.slug)}" class="text-sm text-surface-800 hover:text-brand-600 no-underline line-clamp-2">${escapeHtml(j.title)}</a><div class="mt-0.5 text-xs text-surface-500 break-words">${escapeHtml(j.company_name || '')} · ${escapeHtml(j.location_label)}</div></li>`).join('')}</ul>
+      </section>`);
   }
   if (showDiscovery && topSalaryJobs.length > 0) {
     discoveryCols.push(`
-      <div class="bg-white rounded border border-surface-200 p-4">
-        <div class="flex items-center justify-between mb-2"><h3 class="text-sm font-bold text-surface-900">本周高薪</h3><a href="/salary-report" class="text-xs text-surface-400 hover:text-brand-500 no-underline">薪资报告 →</a></div>
-        <ul class="space-y-2">${topSalaryJobs.slice(0, 5).map((j) => `<li class="min-w-0"><a href="/job/${escapeHtml(j.slug)}" class="text-sm text-surface-800 hover:text-brand-600 no-underline line-clamp-1">${escapeHtml(j.title)}</a><div class="text-xs text-surface-400 truncate">${escapeHtml(j.company_name || '')} · <span class="text-green-700">${escapeHtml(j.salary_label)}</span></div></li>`).join('')}</ul>
-      </div>`);
+      <section class="py-4 first:pt-0">
+        <div class="flex items-center justify-between mb-3"><h3 class="text-sm font-semibold text-surface-900">本周高薪</h3><a href="/salary-report" class="text-xs text-surface-400 hover:text-brand-500 no-underline">薪资报告 →</a></div>
+        <ul class="space-y-3">${topSalaryJobs.slice(0, 5).map((j) => `<li class="min-w-0"><a data-stats-action="salary_job" href="/job/${escapeHtml(j.slug)}" class="text-sm text-surface-800 hover:text-brand-600 no-underline line-clamp-2">${escapeHtml(j.title)}</a><div class="mt-0.5 text-xs text-surface-500 break-words">${escapeHtml(j.company_name || '')} · <span class="text-green-700">${escapeHtml(j.salary_label)}</span></div></li>`).join('')}</ul>
+      </section>`);
   }
   if (showDiscovery && newCompanies.length > 0) {
     discoveryCols.push(`
-      <div class="bg-white rounded border border-surface-200 p-4">
-        <div class="flex items-center justify-between mb-2"><h3 class="text-sm font-bold text-surface-900">本周新雇主</h3><a href="/companies" class="text-xs text-surface-400 hover:text-brand-500 no-underline">全部企业 →</a></div>
-        <ul class="space-y-1.5">${newCompanies.slice(0, 6).map((c) => `<li><a href="/company/${escapeHtml(c.slug)}" class="flex items-center gap-2 no-underline group">${companyLogo(c.name, c.thumbnail, 'sm')}<span class="text-sm text-surface-800 group-hover:text-brand-600 truncate">${escapeHtml(c.name)}</span><span class="text-xs text-surface-400 flex-shrink-0">${c.job_count} 个职位</span></a></li>`).join('')}</ul>
-      </div>`);
+      <section class="py-4 first:pt-0">
+        <div class="flex items-center justify-between mb-3"><h3 class="text-sm font-semibold text-surface-900">本周新雇主</h3><a href="/companies" class="text-xs text-surface-400 hover:text-brand-500 no-underline">全部企业 →</a></div>
+        <ul class="space-y-2.5">${newCompanies.slice(0, 6).map((c) => `<li><a href="/company/${escapeHtml(c.slug)}" class="flex items-center gap-2 no-underline group">${companyLogo(c.name, c.thumbnail, 'sm')}<span class="text-sm text-surface-800 group-hover:text-brand-600 truncate">${escapeHtml(c.name)}</span><span class="text-xs text-surface-400 flex-shrink-0">${c.job_count} 个职位</span></a></li>`).join('')}</ul>
+      </section>`);
   }
-  // Written out in full so Tailwind's content scanner can see the class names.
-  const discoveryGridCols = discoveryCols.length >= 3 ? 'md:grid-cols-3' : discoveryCols.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-1';
-  const discoveryStrip = discoveryCols.length > 0
-    ? `<div class="grid grid-cols-1 ${discoveryGridCols} gap-3 mb-3">${discoveryCols.join('')}</div>`
+  const sidebar = discoveryCols.length > 0
+    ? `<aside class="min-w-0 divide-y divide-surface-200 border-t border-surface-200 pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">${discoveryCols.join('')}</aside>`
     : '';
-
-  const jobStats = query ? `
-    <div class="px-4 py-3 border-b border-surface-200">
-      <p class="text-sm text-surface-500">搜索 "${escapeHtml(query)}" 的结果</p>
-    </div>` : '';
-
+  const jobStats = query ? `<p class="py-3 text-sm text-surface-600 break-words">搜索 "${escapeHtml(query)}" 的结果</p>` : '';
   const jobList = jobs.length > 0
-    ? `<div class="max-w-5xl mx-auto mt-6">
-        ${discoveryStrip}
-        <div class="bg-white rounded border border-surface-200 relative">${filterBar}</div>
-        ${quickEntries}
-        <div class="bg-white rounded shadow-sm border border-surface-200 overflow-hidden mt-3">
-          ${jobStats}
-          ${jobs.map((job, i) => renderJobRow(job, page === 1 && i < 3, favoritedJobIds?.has(job.id) ?? false, !!user, i < EAGER_LOGO_ROWS)).join('')}
-        </div>
-       </div>`
-    : `<div class="max-w-5xl mx-auto mt-6">
-        <div class="bg-white rounded border border-surface-200 relative">${filterBar}</div>
-        <div class="bg-white rounded shadow-sm border border-surface-200 overflow-hidden mt-3">
-          ${jobStats}
-          <div class="text-center py-20 text-surface-400">
-            <p class="text-4xl mb-4">🔍</p>
-            <p class="text-lg">暂无匹配的职位</p>
-            <p class="text-sm mt-2">试试其他关键词或筛选条件</p>
-          </div>
-        </div>
+    ? jobs.map((job, i) => renderJobRow(job, page === 1 && i < 3, favoritedJobIds?.has(job.id) ?? false, !!user, i < EAGER_LOGO_ROWS)).join('')
+    : `<div class="py-16 text-center">
+         <p class="text-base font-medium text-surface-800">暂无匹配的职位</p>
+         <p class="text-sm text-surface-500 mt-2">试试其他关键词或筛选条件</p>
        </div>`;
 
   const filterParts = [
@@ -330,7 +316,7 @@ export function homePage(jobs: Job[], countries: CountryFilter[], locations: Loc
   const paginationSuffix = filterSuffix ? '&' + filterSuffix : '';
 
   const pagination = (page > 1 || hasMore) ? `
-    <div class="max-w-5xl mx-auto px-4 py-6 flex justify-center gap-2">
+    <div class="py-6 flex justify-center gap-2">
       ${page > 1 ? `<a href="/?page=${page - 1}${paginationSuffix}" class="px-4 py-2 rounded bg-white border border-surface-200 text-sm hover:bg-surface-50 transition">← 上一页</a>` : ''}
       ${hasMore ? `<a href="/?page=${page + 1}${paginationSuffix}" class="px-4 py-2 rounded bg-white border border-surface-200 text-sm hover:bg-surface-50 transition">下一页 →</a>` : ''}
     </div>` : '';
@@ -369,5 +355,14 @@ export function homePage(jobs: Job[], countries: CountryFilter[], locations: Loc
   // homepage only — every filtered or paginated view canonicalises elsewhere.
   const jsonLd = canonicalParams.length === 0 ? siteJsonLd(siteUrl) : '';
 
-  return layout(pageTitle, jobList + pagination, { gaId, description: pageDesc, canonical, keywords, jsonLd, staticUrl, activePath: '/', user });
+  const content = `
+    <main class="max-w-5xl mx-auto px-4 pt-5 sm:pt-7 pb-6">
+      ${filterBar}
+      ${quickEntries}
+      <div class="mt-5 pt-2 sm:pt-4 border-t border-surface-200 ${sidebar ? 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-8' : ''}">
+        <div class="min-w-0">${jobStats}${jobList}${pagination}</div>
+        ${sidebar}
+      </div>
+    </main>`;
+  return layout(pageTitle, content, { gaId, description: pageDesc, canonical, keywords, jsonLd, staticUrl, activePath: '/', user });
 }

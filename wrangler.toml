@@ -21,6 +21,14 @@ binding = "DB"
 database_name = "yuanchengdao"
 database_id = "4950fa7a-ca80-4948-9ec9-7eda9592ea44"
 
+[[durable_objects.bindings]]
+name = "INTERACTION_BUFFER"
+class_name = "InteractionBuffer"
+
+[[migrations]]
+tag = "v1-interaction-buffer"
+new_sqlite_classes = ["InteractionBuffer"]
+
 [[r2_buckets]]
 binding = "R2"
 bucket_name = "yuanchengdao"

@@ -1,3 +1,4 @@
+import { jobInteractionCounts } from './jobRow';
 import { AuthUser, Job } from '../types';
 import { layout } from './layout';
 import { timeAgo, jobDisplayTimestamp, formatSalary, escapeHtml, rewriteUtm, breadcrumb, companyLogo, locationRequirementBadge, englishLevelBadge, jobDescriptionPreview, EAGER_LOGO_ROWS } from '../utils/helpers';
@@ -55,8 +56,9 @@ function renderJobRow(job: Job, eagerLogo = false): string {
       </div>
 
       <div class="job-expand hidden px-4 pb-4">
-        <div class="ml-16 border-t border-surface-100 pt-4">
+        <div class="sm:ml-16 border-t border-surface-100 pt-4">
           <div class="text-sm text-surface-600 leading-relaxed mb-4 whitespace-pre-line" data-job-desc>${escapeHtml(descPreview.text)}</div>
+          ${jobInteractionCounts}
           <div data-job-highlights>${highlights.length > 0 ? `
             <div class="mb-4 space-y-3">
               ${highlights.map(h => `
@@ -73,7 +75,7 @@ function renderJobRow(job: Job, eagerLogo = false): string {
             <div class="flex items-center gap-3">
               ${primaryApply ? `
                 <a href="${escapeHtml(primaryApply)}" target="_blank" rel="noopener noreferrer"
-                  class="apply-btn inline-block bg-brand-500 text-white px-6 py-2 rounded text-sm font-medium hover:bg-brand-600 transition no-underline"
+                  class="apply-btn inline-block bg-brand-500 text-white px-5 py-2 rounded-full text-sm font-medium hover:bg-brand-600 transition no-underline"
                   data-from="category-list" data-job="${escapeHtml(job.title)}" data-company="${escapeHtml(job.company_name || '')}">
                   申请
                 </a>
@@ -109,13 +111,13 @@ export function searchTermPage(term: SearchTermInfo, jobs: Job[], page: number, 
     ${bc}
     <div class="max-w-5xl mx-auto px-4 mt-4">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h1 class="text-xl font-bold text-surface-900">远程${escapeHtml(term.term_cn)}</h1>
+        <h1 class="text-xl sm:text-2xl font-semibold text-surface-900">远程${escapeHtml(term.term_cn)}</h1>
         <a href="/account?kind=category&term=${encodeURIComponent(term.slug)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-brand-200 bg-brand-50 text-brand-600 text-sm font-medium hover:bg-brand-100 transition no-underline">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
           订阅此职位
         </a>
       </div>
-      <div class="bg-white rounded shadow-sm border border-surface-200 overflow-hidden">
+      <div class="border-t border-surface-200">
         ${jobs.length > 0
           ? jobs.map((j, i) => renderJobRow(j, i < EAGER_LOGO_ROWS)).join('')
           : `<div class="text-center py-20 text-surface-400">

@@ -45,7 +45,7 @@ export function salaryPage(
     return `
       <div class="flex items-center gap-3 text-sm">
         <div class="w-24 text-surface-600 text-right flex-shrink-0">${escapeHtml(b.label)}</div>
-        <div class="flex-1 h-5 bg-surface-100 rounded overflow-hidden"><div class="h-full bg-brand-400" style="width:${width}%"></div></div>
+        <div class="flex-1 h-2.5 bg-surface-100 rounded-full overflow-hidden"><div class="h-full rounded-full bg-brand-400" style="width:${width}%"></div></div>
         <div class="w-12 text-surface-500 text-xs">${b.count}</div>
       </div>`;
   }).join('');
@@ -64,30 +64,30 @@ export function salaryPage(
   const content = `
     ${bc}
     <div class="max-w-5xl mx-auto px-4 mt-4">
-      <h1 class="text-xl font-bold text-surface-900 mb-1">远程工作薪资报告</h1>
+      <h1 class="text-xl sm:text-2xl font-semibold text-surface-900 mb-1">远程工作薪资报告</h1>
       <p class="text-sm text-surface-500 mb-5">基于近 30 天在招且标注薪资的 ${overall.sampleCount} 个岗位（占在招岗位 ${overall.totalActive > 0 ? Math.round(overall.sampleCount * 100 / overall.totalActive) : 0}%），统一折算为 <strong>人民币 / 月</strong>；区间型薪资取中位值。仅供参考。</p>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div class="bg-white rounded shadow-sm border border-surface-200 p-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-surface-50 rounded-xl p-2 mb-6">
+        <div class="min-w-0 px-3 py-2">
           <div class="text-xs text-surface-500 mb-1">中位数（月薪）</div>
-          <div class="text-2xl font-bold text-brand-600">${fmtMonthly(overall.median)}</div>
+          <div class="text-2xl font-semibold tabular-nums text-brand-600">${fmtMonthly(overall.median)}</div>
         </div>
-        <div class="bg-white rounded shadow-sm border border-surface-200 p-4">
+        <div class="min-w-0 px-3 py-2">
           <div class="text-xs text-surface-500 mb-1">25% – 75% 分位</div>
-          <div class="text-2xl font-bold text-surface-900">${fmtMonthly(overall.p25)} <span class="text-surface-300 text-lg">–</span> ${fmtMonthly(overall.p75)}</div>
+          <div class="text-2xl font-semibold tabular-nums text-surface-900">${fmtMonthly(overall.p25)} <span class="text-surface-300 text-lg">–</span> ${fmtMonthly(overall.p75)}</div>
         </div>
-        <div class="bg-white rounded shadow-sm border border-surface-200 p-4">
+        <div class="min-w-0 px-3 py-2">
           <div class="text-xs text-surface-500 mb-1">有薪资标注的岗位</div>
-          <div class="text-2xl font-bold text-surface-900">${overall.sampleCount}</div>
+          <div class="text-2xl font-semibold tabular-nums text-surface-900">${overall.sampleCount}</div>
         </div>
       </div>
 
-      <div class="bg-white rounded shadow-sm border border-surface-200 p-5 mb-6">
+      <div class="border-t border-surface-200 pt-4 mb-6">
         <h2 class="text-sm font-semibold text-surface-700 mb-3">月薪分布</h2>
         <div class="space-y-2">${bucketBars}</div>
       </div>
 
-      <div class="bg-white rounded shadow-sm border border-surface-200 p-5 overflow-x-auto">
+      <div class="border-t border-surface-200 pt-4 overflow-x-auto">
         <h2 class="text-sm font-semibold text-surface-700 mb-3">按职位（样本 ≥ 5）</h2>
         <table class="w-full text-sm">
           <thead>

@@ -58,6 +58,7 @@ export function adminShell(
 ): string {
   const items = [
     { href: '/users', label: '所有用户' },
+    { href: '/admin/interactions', label: '访问与点击' },
     { href: '/admin/feedback', label: '反馈管理' },
     { href: '/admin/submissions', label: '投递审核' },
     { href: '/admin/countries', label: '国家管理' },

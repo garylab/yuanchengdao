@@ -36,10 +36,10 @@ export function englishLevelPage(
   const content = `
     ${bc}
     <div class="max-w-5xl mx-auto px-4 mt-4">
-      <h1 class="text-xl font-bold text-surface-900 mb-1">${escapeHtml(group.title)}</h1>
+      <h1 class="text-xl sm:text-2xl font-semibold text-surface-900 mb-1">${escapeHtml(group.title)}</h1>
       <p class="text-sm text-surface-500 mb-4">${escapeHtml(group.description)}</p>
       <div class="flex flex-wrap gap-2 mb-4">${tabs}</div>
-      <div class="bg-white rounded shadow-sm border border-surface-200 overflow-hidden">
+      <div class="border-t border-surface-200">
         ${jobs.length > 0
           ? jobs.map((j, i) => renderJobRow(j, { dataFrom: `english-${group.slug}`, eagerLogo: i < EAGER_LOGO_ROWS })).join('')
           : `<div class="text-center py-20 text-surface-400"><p class="text-lg">暂无相关职位</p></div>`}

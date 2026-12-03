@@ -61,7 +61,7 @@ export function layout(title: string, content: string, options?: LayoutOptions):
   ];
   const isActive = (href: string) => href === '/' ? ap === '/' : ap.startsWith(href);
   const desktopNav = navItems.map(n =>
-    `<a href="${n.href}" class="px-2 py-1 transition no-underline ${isActive(n.href) ? 'text-brand-500 font-semibold' : 'text-surface-600 hover:text-brand-500'}">${n.label}</a>`
+    `<a href="${n.href}" class="px-2 py-1 transition-colors ${isActive(n.href) ? 'font-semibold text-surface-900 underline decoration-brand-400 decoration-2 underline-offset-8' : 'no-underline text-surface-600 hover:text-surface-900'}">${n.label}</a>`
   ).join('\n        ');
   const postJobDesktop = `<a href="/post-job" class="px-2 py-1 transition no-underline whitespace-nowrap ${ap.startsWith('/post-job') ? 'text-brand-500 font-semibold' : 'text-brand-500 hover:text-brand-600'}">+ 发布</a>`;
   const mobileNav = navItems.map(n =>
@@ -71,6 +71,9 @@ export function layout(title: string, content: string, options?: LayoutOptions):
 
   const meLabel = user?.name ? escapeHtml(user.name) : '我的';
   const isAdminPath = ap.startsWith('/admin') || ap === '/users' || ap.startsWith('/users/');
+  // The canonical path identifies the actual detail page. activePath alone
+  // identifies its navigation tab. Never send searches or other URL parameters.
+  const statsPage = options?.canonical ? new URL(options.canonical).pathname : ap;
   const adminNavDesktop = user?.role === 'admin'
     ? `<a href="/users" class="text-sm px-2 py-1 transition no-underline whitespace-nowrap ${isAdminPath ? 'text-brand-500 font-semibold' : 'text-surface-600 hover:text-brand-500'}">管理</a>`
     : '';
@@ -110,14 +113,14 @@ export function layout(title: string, content: string, options?: LayoutOptions):
   <link rel="icon" href="/favicon.ico" type="image/x-icon">${cdnPreconnect}
   <link rel="stylesheet" href="/css/${appStylesAssetFilename}">
 </head>
-<body class="bg-surface-50 text-surface-900 min-h-screen">
-  <header class="bg-white border-b border-surface-200 sticky top-0 z-50">
+<body class="${isAdminPath ? 'bg-surface-50' : 'bg-white'} text-surface-900 min-h-screen"${isAdminPath ? '' : ` data-stats-page="${escapeHtml(statsPage)}"`}>
+  <header class="bg-white border-b border-surface-100 sticky top-0 z-50">
     <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
       <div class="flex items-center gap-4 sm:gap-6 min-w-0">
         <a href="/" class="flex items-center gap-2 no-underline flex-shrink-0">
           <img src="/yuanchengdao-logo.png" alt="远程岛" class="h-8" width="64" height="32" fetchpriority="high" decoding="async">
         </a>
-        <nav class="hidden sm:flex items-center gap-4 text-sm">
+        <nav aria-label="主导航" class="hidden sm:flex items-center gap-3 text-sm">
           ${desktopNav}
           ${postJobDesktop}
         </nav>
@@ -131,7 +134,7 @@ export function layout(title: string, content: string, options?: LayoutOptions):
           <button id="mobile-menu-btn" class="p-2 text-surface-600 hover:text-brand-500 transition" aria-label="菜单">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
-          <div id="mobile-menu" class="hidden absolute right-0 top-full mt-1 w-40 bg-white rounded shadow-lg border border-surface-200 py-1 z-50">
+          <div id="mobile-menu" class="hidden absolute right-0 top-full mt-1 w-40 overflow-hidden bg-white rounded-xl shadow-md border border-surface-100 py-1 z-50">
             ${mobileNav}
             ${postJobMobile}
             ${adminNavMobile}
@@ -144,19 +147,19 @@ export function layout(title: string, content: string, options?: LayoutOptions):
 
   ${content}
 
-  <footer class="border-t border-surface-200 bg-white mt-16">
+  <footer class="border-t border-surface-100 bg-white mt-12">
     <div class="max-w-5xl mx-auto px-4 py-8 text-sm text-surface-400">
-      <div class="flex flex-row items-center justify-between gap-4">
+      <div class="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="text-left space-y-2 min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span class="text-surface-500">© ${new Date().getFullYear()}</span>
-            <a href="/" class="ml-2 no-underline text-surface-400 hover:text-brand-500 transition inline-flex items-center flex-shrink-0">远程岛</a>
-            <a href="/about" class="ml-2 no-underline transition ${ap.startsWith('/about') ? 'text-brand-500 font-medium' : 'text-surface-400 hover:text-brand-500'}">关于</a>
-            <a href="/feedback" class="ml-2 no-underline transition ${ap.startsWith('/feedback') ? 'text-brand-500 font-medium' : 'text-surface-400 hover:text-brand-500'}">意见反馈</a>
-            <a href="/weekly-reports" class="ml-2 no-underline transition ${ap.startsWith('/weekly-reports') ? 'text-brand-500 font-medium' : 'text-surface-400 hover:text-brand-500'}">周报</a>
-            <a href="/salary-report" class="ml-2 no-underline transition ${ap.startsWith('/salary-report') ? 'text-brand-500 font-medium' : 'text-surface-400 hover:text-brand-500'}">薪资</a>
-            <a href="/jobs/english-none" class="ml-2 no-underline transition ${ap.startsWith('/jobs/english-') ? 'text-brand-500 font-medium' : 'text-surface-400 hover:text-brand-500'}">未标明英语要求</a>
-            <a href="/jobs/chinese" class="ml-2 no-underline transition ${ap.startsWith('/jobs/chinese') ? 'text-brand-500 font-medium' : 'text-surface-400 hover:text-brand-500'}">中文岗位</a>
+            <a href="/" class="no-underline text-surface-400 hover:text-brand-500 transition inline-flex items-center flex-shrink-0">远程岛</a>
+            <a href="/about" class="no-underline transition ${ap.startsWith('/about') ? 'text-brand-500 font-medium' : 'text-surface-400 hover:text-brand-500'}">关于</a>
+            <a href="/feedback" class="no-underline transition ${ap.startsWith('/feedback') ? 'text-brand-500 font-medium' : 'text-surface-400 hover:text-brand-500'}">意见反馈</a>
+            <a href="/weekly-reports" class="no-underline transition ${ap.startsWith('/weekly-reports') ? 'text-brand-500 font-medium' : 'text-surface-400 hover:text-brand-500'}">周报</a>
+            <a href="/salary-report" class="no-underline transition ${ap.startsWith('/salary-report') ? 'text-brand-500 font-medium' : 'text-surface-400 hover:text-brand-500'}">薪资</a>
+            <a href="/jobs/english-none" class="no-underline transition ${ap.startsWith('/jobs/english-') ? 'text-brand-500 font-medium' : 'text-surface-400 hover:text-brand-500'}">未标明英语要求</a>
+            <a href="/jobs/chinese" class="no-underline transition ${ap.startsWith('/jobs/chinese') ? 'text-brand-500 font-medium' : 'text-surface-400 hover:text-brand-500'}">中文岗位</a>
           </div>
           
         </div>

@@ -39,7 +39,7 @@ export function favoritesPage(
   const tabs = [{ value: 'all', label: '全部（不含归档）' }, ...FAVORITE_STATUSES].map((t) => {
     const active = t.value === activeStatus;
     const n = t.value === 'all' ? records.filter((r) => r.status !== 'archived').length : (counts[t.value] || 0);
-    return `<a href="/favorites${t.value === 'all' ? '' : `?status=${t.value}`}" class="px-3 py-1.5 rounded-full text-xs no-underline transition ${active ? 'bg-brand-500 text-white' : 'bg-white border border-surface-200 text-surface-600 hover:border-brand-300 hover:text-brand-600'}">${escapeHtml(t.label)} <span class="${active ? 'text-white/80' : 'text-surface-400'}">${n}</span></a>`;
+    return `<a data-stats-action="favorites_filter" href="/favorites${t.value === 'all' ? '' : `?status=${t.value}`}" class="px-3 py-1.5 rounded-full text-xs no-underline transition ${active ? 'bg-brand-500 text-white' : 'bg-white border border-surface-200 text-surface-600 hover:border-brand-300 hover:text-brand-600'}">${escapeHtml(t.label)} <span class="${active ? 'text-white/80' : 'text-surface-400'}">${n}</span></a>`;
   }).join('');
 
   const statusOptions = (current: string) => FAVORITE_STATUSES.map((s) =>
@@ -71,7 +71,7 @@ export function favoritesPage(
         </div>
         <div class="flex items-center gap-2 flex-shrink-0">
           <select class="fav-status border border-surface-200 rounded px-2 py-1 text-xs text-surface-700 bg-white" data-id="${r.id}">${statusOptions(r.status)}</select>
-          ${applyUrl ? `<a href="${escapeHtml(applyUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs px-2.5 py-1 rounded bg-brand-500 text-white hover:bg-brand-600 no-underline">申请</a>` : ''}
+          ${applyUrl ? `<a data-stats-action="apply_favorite" href="${escapeHtml(applyUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs px-2.5 py-1 rounded bg-brand-500 text-white hover:bg-brand-600 no-underline">申请</a>` : ''}
           <button type="button" class="fav-notes-toggle text-xs text-surface-500 hover:text-brand-600" data-id="${r.id}">${r.notes ? '备注' : '+ 备注'}</button>
           <button type="button" class="fav-remove text-xs text-surface-400 hover:text-red-600" data-id="${r.id}" title="移除">✕</button>
         </div>
@@ -84,7 +84,7 @@ export function favoritesPage(
         </div>
       </div>`;
 
-    return `<div class="fav-row px-4 py-4 border-b border-surface-100 last:border-0" data-id="${r.id}">${header}</div>`;
+    return `<div class="fav-row px-4 py-4 border-b border-surface-100 last:border-0" data-id="${r.id}"${r.job_id ? ` data-job-id="${r.job_id}"` : ''}>${header}</div>`;
   }).join('');
 
   const list = visible.length > 0

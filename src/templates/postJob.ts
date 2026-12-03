@@ -305,6 +305,7 @@ export function postJobPage(options: {
             var row = locRows[Number(li.getAttribute('data-index'))];
             if (!row) return;
             locId.value = String(row.id);
+            locId.dispatchEvent(new Event('change', { bubbles: true }));
             locInput.value = row.name_cn;
             hideList();
             syncClear();

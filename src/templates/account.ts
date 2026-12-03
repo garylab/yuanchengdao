@@ -265,6 +265,7 @@ export function accountPage(options: {
             if (i < 0 || i >= visible.length) return;
             var opt = visible[i];
             hidden.value = String(opt.id);
+            hidden.dispatchEvent(new Event('change', { bubbles: true }));
             input.value = opt.label;
             list.classList.add('hidden');
             activeIndex = -1;

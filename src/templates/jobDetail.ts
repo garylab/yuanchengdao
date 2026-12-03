@@ -1,3 +1,5 @@
+import { applyChannelAction } from '../constants/interactionActions';
+import { jobInteractionCounts } from './jobRow';
 import { AuthUser, Job } from '../types';
 import { layout } from './layout';
 import { timeAgo, jobDisplayTimestamp, formatSalary, escapeHtml, rewriteUtm, breadcrumb, companyLogo, locationRequirementBadge, englishLevelBadge, scheduleTypeBadge, chineseFriendlyBadge, employmentTypes, toIsoDateTime } from '../utils/helpers';
@@ -112,9 +114,10 @@ export function jobDetailPage(
   const highlights = job.job_highlights ? JSON.parse(job.job_highlights) as Array<{ title: string; items: string[] }> : [];
   const applyOptions = job.apply_options ? JSON.parse(job.apply_options) as Array<{ title: string; link: string }> : [];
   const primaryApply = applyOptions[0]?.link ? rewriteUtm(applyOptions[0].link) : null;
+  const applyButtonClass = 'apply-btn inline-flex min-h-11 items-center justify-center rounded-md bg-brand-600 px-5 py-2 text-sm font-semibold text-white no-underline hover:bg-brand-700 transition';
 
   const descriptionHtml = escapeHtml(job.description)
-    .replace(/\n\n/g, '</p><p class="mb-3">')
+    .replace(/\n\n/g, '</p><p>')
     .replace(/\n/g, '<br>');
 
   // Same content as the body, as plain semantic HTML: Google reads the
@@ -135,143 +138,137 @@ export function jobDetailPage(
   const bc = breadcrumb(crumbs);
 
   const similarSection = similarJobs.length > 0 ? `
-    <aside class="w-full lg:w-72 flex-shrink-0">
+    <aside class="w-full lg:w-64 flex-shrink-0 border-t border-surface-200 pt-6 lg:border-t-0 lg:pt-0">
+      <h2 class="mb-2 text-base font-semibold text-surface-900">相似职位</h2>
       <div>
-        <div class="bg-white rounded shadow-sm border border-surface-200 overflow-hidden">
-          <div class="px-3 py-2.5">
-            <h2 class="text-sm font-bold text-surface-900">相似职位</h2>
-          </div>
-          <div class="divide-y divide-surface-100">
-          ${similarJobs.map(sj => {
-            const sjLocation = [sj.location_name_cn, sj.country_name_cn].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ') || '远程';
-            const sjPosted = timeAgo(jobDisplayTimestamp(sj));
-            return `
-              <a href="/job/${escapeHtml(sj.slug)}" class="flex items-center gap-2.5 px-3 py-2.5 hover:bg-brand-50 transition no-underline text-inherit">
-                ${companyLogo(sj.company_name, sj.company_thumbnail, 'sm')}
-                <div class="flex-1 min-w-0">
-                  <div class="text-xs font-medium text-surface-900 line-clamp-2 leading-snug">${escapeHtml(sj.title)}</div>
-                  <div class="text-[11px] text-surface-400 mt-0.5 truncate">${escapeHtml(sj.company_name || '')} · ${escapeHtml(sjLocation)} · ${sjPosted}</div>
-                </div>
-              </a>`;
-          }).join('')}
-          </div>
-        </div>
+        ${similarJobs.map(sj => {
+          const sjLocation = [sj.location_name_cn, sj.country_name_cn].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ') || '远程';
+          const sjPosted = timeAgo(jobDisplayTimestamp(sj));
+          return `
+            <a data-stats-action="similar_job" data-job-id="${sj.id}" href="/job/${escapeHtml(sj.slug)}" class="group flex items-start gap-3 py-3 no-underline text-inherit">
+              ${companyLogo(sj.company_name, sj.company_thumbnail, 'sm')}
+              <div class="flex-1 min-w-0">
+                <div class="text-sm font-medium text-surface-800 line-clamp-2 leading-snug group-hover:text-brand-600">${escapeHtml(sj.title)}</div>
+                <div class="text-xs text-surface-500 mt-1 break-words">${escapeHtml(sj.company_name || '')} · ${escapeHtml(sjLocation)} · ${sjPosted}</div>
+              </div>
+            </a>`;
+        }).join('')}
       </div>
     </aside>` : '';
 
   const expiredBanner = isExpired ? `
     <div class="max-w-5xl mx-auto px-4 mt-4">
-      <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded px-4 py-3 text-sm">
+      <div class="bg-amber-50 text-amber-800 rounded px-4 py-3 text-sm">
         ⚠️ 此职位已过期，信息仅供参考。
       </div>
     </div>` : '';
 
   const content = `
-    ${bc}
+    <div class="[&_a:last-child]:truncate">${bc}</div>
     ${expiredBanner}
-    <div class="max-w-5xl mx-auto px-4 py-6 flex flex-col lg:flex-row gap-6">
-      <div class="flex-1 min-w-0 max-w-3xl">
-        <div class="bg-white rounded shadow-sm border border-surface-200 p-6">
-          <!-- Header -->
-          <div class="flex items-start gap-4">
-            ${companyLogo(job.company_name, job.company_thumbnail, 'lg')}
-            <div class="flex-1">
-              <h1 class="text-xl sm:text-2xl font-bold text-surface-900 mb-1">${escapeHtml(job.title)}</h1>
-              <div class="flex flex-wrap items-center gap-3 text-sm text-surface-500 mt-1">
-                ${job.company_slug
-                  ? `<a href="/company/${escapeHtml(job.company_slug)}" class="font-medium text-surface-700 hover:text-brand-500 transition no-underline">${escapeHtml(job.company_name || '')}</a>`
-                  : `<span class="font-medium text-surface-700">${escapeHtml(job.company_name || '')}</span>`
-                }
-                ${(() => {
-                  const f = job.country_flag_emoji || '🌍';
-                  const loc = escapeHtml([job.location_name_cn, job.country_name_cn].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ') || '远程');
-                  return job.location_slug
-                    ? `<a href="/location/${escapeHtml(job.location_slug)}" class="hover:text-brand-500 transition no-underline">${f} ${loc}</a>`
-                    : `<span>${f} ${loc}</span>`;
-                })()}
-                ${scheduleBadge}
-                ${salary ? `<span class="text-green-600 font-medium">💰 ${salary}</span>` : ''}
-                ${locationRequirementBadge(job.location_requirement, job.location_requirement_label)}
-                ${englishLevelBadge(job.english_level_required)}
-                ${chineseFriendlyBadge(job.chinese_friendly)}
-                <span>${posted}</span>
-              </div>
+    <div class="max-w-5xl mx-auto px-4 py-6 sm:py-8 flex flex-col lg:flex-row gap-10 lg:gap-12">
+      <article class="flex-1 min-w-0 max-w-3xl" data-job-detail data-job-id="${job.id}">
+        <div class="pb-5 border-b border-surface-200">
+          <div class="flex items-center gap-3 text-sm">
+            ${companyLogo(job.company_name, job.company_thumbnail, 'md', true)}
+            <div class="min-w-0">
+              ${job.company_slug
+                ? `<a href="/company/${escapeHtml(job.company_slug)}" class="font-medium text-surface-800 hover:text-brand-600 transition no-underline break-words">${escapeHtml(job.company_name || '')}</a>`
+                : `<span class="font-medium text-surface-800 break-words">${escapeHtml(job.company_name || '')}</span>`
+              }
+              <div class="text-xs text-surface-500 mt-0.5">${posted}</div>
             </div>
           </div>
+          <h1 class="mt-4 text-2xl sm:text-3xl leading-snug font-semibold text-surface-900 break-words">${escapeHtml(job.title)}</h1>
+          <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-surface-600">
+            ${(() => {
+              const f = job.country_flag_emoji || '🌍';
+              const loc = escapeHtml([job.location_name_cn, job.country_name_cn].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ') || '远程');
+              return job.location_slug
+                ? `<a href="/location/${escapeHtml(job.location_slug)}" class="hover:text-brand-500 transition no-underline">${f} ${loc}</a>`
+                : `<span>${f} ${loc}</span>`;
+            })()}
+            ${scheduleBadge}
+            ${salary ? `<span class="text-green-600 font-medium">💰 ${salary}</span>` : ''}
+            ${locationRequirementBadge(job.location_requirement, job.location_requirement_label)}
+            ${englishLevelBadge(job.english_level_required)}
+            ${chineseFriendlyBadge(job.chinese_friendly)}
+          </div>
 
-          <div class="mt-6 flex items-center gap-3">
+          <div class="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1">
             ${primaryApply ? `
               <a href="${escapeHtml(primaryApply)}" target="_blank" rel="noopener noreferrer"
-                class="apply-btn inline-block bg-brand-500 text-white px-8 py-3 rounded font-semibold text-base hover:bg-brand-600 transition shadow-sm"
-                data-from="detail-top" data-job="${escapeHtml(job.title)}" data-company="${escapeHtml(job.company_name || '')}">
+                class="${applyButtonClass}"
+                data-stats-action="apply_detail_top" data-from="detail-top" data-job="${escapeHtml(job.title)}" data-company="${escapeHtml(job.company_name || '')}">
                 立即申请
               </a>
             ` : ''}
             <button type="button"
-              class="favorite-btn inline-flex items-center gap-1.5 px-4 py-3 rounded border border-surface-200 text-sm ${isFavorited ? 'text-brand-500 border-brand-200 bg-brand-50' : 'text-surface-600 hover:bg-surface-50 hover:border-surface-300'} transition cursor-pointer bg-white"
+              class="favorite-btn inline-flex min-h-11 items-center gap-1.5 px-2.5 py-2 rounded-md text-sm ${isFavorited ? 'text-brand-500 bg-brand-50' : 'text-surface-600'} hover:bg-surface-50 transition"
               data-job-id="${job.id}" data-favorited="${isFavorited ? '1' : '0'}" data-login-required="${user ? '0' : '1'}">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${isFavorited ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M12 17.3l-6.18 3.25 1.18-6.88L2 8.97l6.91-1L12 1.5l3.09 6.47 6.91 1-5 4.7 1.18 6.88z"/></svg>
               <span>${isFavorited ? '已收藏' : '收藏'}</span>
             </button>
             <button id="share-btn" type="button"
-              class="inline-flex items-center gap-1.5 px-4 py-3 rounded border border-surface-200 text-sm text-surface-600 hover:bg-surface-50 hover:border-surface-300 transition cursor-pointer bg-white">
+              class="inline-flex min-h-11 items-center gap-1.5 px-2.5 py-2 rounded-md text-sm text-surface-600 hover:bg-surface-50 transition">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
               分享
             </button>
           </div>
 
-          <!-- Highlights -->
-          ${highlights.length > 0 ? `
-            <div class="mt-6 pt-6 border-t border-surface-100">
-              ${highlights.map(h => `
-                <div class="mb-4 last:mb-0">
-                  <h3 class="font-semibold text-surface-800 mb-2">${escapeHtml(h.title)}</h3>
-                  <ul class="list-disc list-inside space-y-1 text-sm text-surface-600">
-                    ${h.items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}
-                  </ul>
-                </div>
+          ${jobInteractionCounts}
+        </div>
+
+        <!-- Highlights -->
+        ${highlights.length > 0 ? `
+          <div class="mt-7 space-y-7">
+            ${highlights.map(h => `
+              <section>
+                <h2 class="text-lg font-semibold text-surface-900 mb-2">${escapeHtml(h.title)}</h2>
+                <ul class="list-disc pl-5 space-y-1.5 text-[15px] leading-7 text-surface-700 break-words marker:text-surface-400">
+                  ${h.items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}
+                </ul>
+              </section>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        <!-- Description -->
+        <section class="mt-8">
+          <h2 class="text-lg font-semibold mb-3">职位描述</h2>
+          <div class="text-surface-700 leading-7 text-[15px] space-y-3 break-words">
+            <p>${descriptionHtml}</p>
+          </div>
+        </section>
+
+        <!-- Apply options -->
+        ${applyOptions.length > 0 ? `
+          <section class="mt-8 pt-6 border-t border-surface-200">
+            <h2 class="text-lg font-semibold mb-2">申请渠道</h2>
+            <div>
+              ${applyOptions.map((opt, i) => `
+                <a href="${escapeHtml(rewriteUtm(opt.link))}" target="_blank" rel="noopener noreferrer"
+                  class="apply-btn group flex min-h-11 items-center justify-between gap-4 py-2 no-underline text-inherit"
+                  data-stats-action="${applyChannelAction(i)}" data-from="detail-${escapeHtml(opt.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''))}-link" data-job="${escapeHtml(job.title)}" data-company="${escapeHtml(job.company_name || '')}">
+                  <span class="text-sm font-medium break-words min-w-0 group-hover:text-brand-600">${escapeHtml(opt.title)}</span>
+                  <span class="text-sm text-brand-600 flex-shrink-0 group-hover:underline">前往申请</span>
+                </a>
               `).join('')}
             </div>
-          ` : ''}
+          </section>
+        ` : ''}
 
-          <!-- Description -->
-          <div class="mt-6 pt-6 border-t border-surface-100">
-            <h2 class="text-lg font-bold mb-4">职位描述</h2>
-            <div class="text-surface-700 leading-relaxed text-sm">
-              <p class="mb-3">${descriptionHtml}</p>
-            </div>
+        ${primaryApply ? `
+          <div class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <a href="${escapeHtml(primaryApply)}" target="_blank" rel="noopener noreferrer"
+              class="${applyButtonClass}"
+              data-stats-action="apply_detail_bottom" data-from="detail-bottom" data-job="${escapeHtml(job.title)}" data-company="${escapeHtml(job.company_name || '')}">
+              立即申请
+            </a>
+            <p class="text-xs text-surface-500">将跳转至招聘方页面</p>
           </div>
-
-          <!-- Apply options -->
-          ${applyOptions.length > 0 ? `
-            <div class="mt-6 pt-6 border-t border-surface-100">
-              <h2 class="text-lg font-bold mb-3">申请渠道</h2>
-              <div class="space-y-2">
-                ${applyOptions.map((opt, i) => `
-                  <a href="${escapeHtml(rewriteUtm(opt.link))}" target="_blank" rel="noopener noreferrer"
-                    class="apply-btn flex items-center p-3 rounded hover:bg-brand-50 transition no-underline text-inherit"
-                    data-from="detail-${escapeHtml(opt.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''))}-link" data-job="${escapeHtml(job.title)}" data-company="${escapeHtml(job.company_name || '')}">
-                    <span class="text-sm font-medium">${escapeHtml(opt.title)}</span>
-                    <span class="flex-1 border-b border-dashed border-surface-200 mx-3"></span>
-                    <span class="text-xs text-brand-500 flex-shrink-0">前往申请</span>
-                  </a>
-                `).join('')}
-              </div>
-            </div>
-          ` : ''}
-
-          ${primaryApply ? `
-            <div class="mt-6 pt-6 border-t border-surface-100 text-center">
-              <a href="${escapeHtml(primaryApply)}" target="_blank" rel="noopener noreferrer"
-                class="apply-btn inline-block bg-brand-500 text-white px-10 py-3.5 rounded font-semibold text-lg hover:bg-brand-600 transition shadow-md"
-                data-from="detail-bottom" data-job="${escapeHtml(job.title)}" data-company="${escapeHtml(job.company_name || '')}">
-                立即申请
-              </a>
-              <p class="text-xs text-surface-400 mt-2">将跳转至招聘方页面</p>
-            </div>
-          ` : ''}
-        </div>
-      </div>
+        ` : ''}
+      </article>
 
       ${similarSection}
     </div>`;

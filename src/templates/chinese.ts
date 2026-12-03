@@ -27,11 +27,11 @@ export function chineseJobsPage(
     ${bc}
     <div class="max-w-5xl mx-auto px-4 mt-4">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-1">
-        <h1 class="text-xl font-bold text-surface-900">🇨🇳 中文远程工作岗位</h1>
+        <h1 class="text-xl sm:text-2xl font-semibold text-surface-900">🇨🇳 中文远程工作岗位</h1>
         <span class="text-sm text-surface-500">在招 ${total} 个</span>
       </div>
       <p class="text-sm text-surface-500 mb-4">职位描述中明确提到中文、普通话或粤语（要求或优先）的远程岗位，面向中文使用者，每天更新。</p>
-      <div class="bg-white rounded shadow-sm border border-surface-200 overflow-hidden">
+      <div class="border-t border-surface-200">
         ${jobs.length > 0
           ? jobs.map((j, i) => renderJobRow(j, { dataFrom: 'chinese-list', eagerLogo: i < EAGER_LOGO_ROWS })).join('')
           : `<div class="text-center py-20 text-surface-400"><p class="text-lg">暂无相关职位</p></div>`}

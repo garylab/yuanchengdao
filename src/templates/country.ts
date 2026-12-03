@@ -55,12 +55,12 @@ export function countryPage(
     ${bc}
     <div class="max-w-5xl mx-auto px-4 mt-4">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
-        <h1 class="text-xl font-bold text-surface-900">${flag} ${escapeHtml(country.name_cn)}远程工作</h1>
+        <h1 class="text-xl sm:text-2xl font-semibold text-surface-900">${flag} ${escapeHtml(country.name_cn)}远程工作</h1>
         <span class="text-sm text-surface-500">在招 ${country.job_count} 个</span>
       </div>
       <p class="text-sm text-surface-500 mb-4">面向 ${escapeHtml(country.name_cn)}（${escapeHtml(country.name)}）的远程岗位，含限本国居民与全球开放的职位。</p>
       ${locationChips}
-      <div class="bg-white rounded shadow-sm border border-surface-200 overflow-hidden">
+      <div class="border-t border-surface-200">
         ${jobs.length > 0
           ? jobs.map((j, i) => renderJobRow(j, { dataFrom: `country-${country.slug}`, eagerLogo: i < EAGER_LOGO_ROWS })).join('')
           : `<div class="text-center py-20 text-surface-400"><p class="text-lg">暂无相关职位</p></div>`}

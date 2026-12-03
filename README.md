@@ -111,3 +111,16 @@ npm run deploy
   - Worth checking once in the dashboard: the configuration Cloudflare enables by
     default **drops EU visitors**. Given how much of this board is EMEA/EU work,
     that would quietly skew the traffic mix.
+
+## 页面与按钮统计
+
+管理员可以在「管理 → 访问与点击」（`/admin/interactions`）查看累计访问和按钮点击。职位统计将列表展开和打开职位详情各计一次查看。各申请入口分别统计，并在职位上显示按浏览器去重的查看人数与点击申请人数。清理浏览器数据或更换浏览器会产生新的访客标识。外部招聘网站上的投递结果由招聘方掌握。
+
+浏览器异步提交事件。Cloudflare Durable Object 将计数暂存在自己的持久化存储中，有新数据时通过 alarm 约每五分钟批量同步到 D1 的 `interaction_stats` 表。公开数字可能晚几分钟更新。D1 仅保存累计数，查询参数、申请链接和浏览器标识不会写入统计表。
+
+首次上线时，先向目标 D1 执行增量迁移，再部署 Worker。Wrangler 在部署时创建配置中声明的 Durable Object。
+
+```sh
+npx wrangler d1 execute yuanchengdao --remote --file=./migrations/0015_interaction_stats.sql
+npm run deploy
+```

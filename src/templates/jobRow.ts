@@ -1,6 +1,22 @@
 import { Job } from '../types';
 import { timeAgo, jobDisplayTimestamp, formatSalary, escapeHtml, rewriteUtm, companyLogo, locationRequirementBadge, englishLevelBadge, scheduleTypeBadge, chineseFriendlyBadge, jobDescriptionPreview } from '../utils/helpers';
 
+// Filled on expansion or detail view. Omit counts while the request is pending.
+export const jobInteractionCounts = `<p class="mt-3 mb-3 text-xs text-surface-500 tabular-nums" data-job-counts hidden>
+  <span class="flex flex-wrap items-center gap-x-5 gap-y-1">
+    <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+      <span data-viewers></span>
+    </span>
+    <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m5 3 14 11-7 1-3.5 6L5 3Z"/></svg>
+      <span data-applicants></span>
+    </span>
+  </span>
+</p>`;
+
+export const newJobLabel = '<span class="text-xs font-medium text-brand-700">新</span>';
+
 export interface JobRowOptions {
   dataFrom: string;
   showLogo?: boolean;
@@ -28,7 +44,7 @@ const CSS_DESCRIPTION = 'text-sm text-surface-600 leading-relaxed mb-4 whitespac
 const CSS_HIGHLIGHTS_WRAP = 'mb-4 space-y-3';
 const CSS_HIGHLIGHT_TITLE = 'text-xs font-semibold text-surface-500 uppercase mb-1';
 const CSS_HIGHLIGHT_LIST = 'list-disc list-inside text-sm text-surface-600 space-y-0.5';
-const CSS_APPLY_BTN = 'apply-btn inline-block bg-brand-500 text-white px-6 py-2 rounded text-sm font-medium hover:bg-brand-600 transition no-underline';
+const CSS_APPLY_BTN = 'apply-btn inline-block bg-brand-500 text-white px-5 py-2 rounded-full text-sm font-medium hover:bg-brand-600 transition no-underline';
 const CSS_DETAIL_LINK = 'text-sm text-brand-500 hover:text-brand-600 transition no-underline';
 const CSS_COLLAPSE_BTN = 'job-collapse p-2 rounded-full hover:bg-surface-100 transition text-surface-400 hover:text-surface-600';
 
@@ -74,7 +90,7 @@ export function renderJobRow(job: Job, options: JobRowOptions): string {
   const applyOptions = job.apply_options ? JSON.parse(job.apply_options) as Array<{ title: string; link: string }> : [];
   const primaryApply = applyOptions[0]?.link ? rewriteUtm(applyOptions[0].link) : null;
 
-  const expandIndent = showLogo ? 'ml-16 ' : '';
+  const expandIndent = showLogo ? 'sm:ml-16 ' : '';
 
   return `
     <div class="${CSS_JOB_ROW}" data-job-id="${job.id}" data-desc-full="${descPreview.truncated ? '0' : '1'}">
@@ -84,7 +100,7 @@ export function renderJobRow(job: Job, options: JobRowOptions): string {
           <div class="${CSS_TITLE_ROW}">
             <a href="/job/${escapeHtml(job.slug)}" class="${CSS_JOB_TITLE}">${escapeHtml(job.title)}</a>
             ${companyHtml}
-            ${showNewBadge && isNew ? '<img src="/new2x.webp" alt="New" width="34" height="16" decoding="async" class="h-4 flex-shrink-0">' : ''}
+            ${showNewBadge && isNew ? newJobLabel : ''}
           </div>
           <div class="${CSS_BADGE_ROW}">
             ${locationHtml}
@@ -104,6 +120,7 @@ export function renderJobRow(job: Job, options: JobRowOptions): string {
       <div class="${CSS_EXPAND_PANEL}">
         <div class="${expandIndent}border-t border-surface-100 pt-4">
           <div class="${CSS_DESCRIPTION}" data-job-desc>${escapeHtml(descPreview.text)}</div>
+          ${jobInteractionCounts}
           <div data-job-highlights>${highlights.length > 0 ? `
             <div class="${CSS_HIGHLIGHTS_WRAP}">
               ${highlights.map(h => `

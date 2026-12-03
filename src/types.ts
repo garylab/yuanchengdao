@@ -2,6 +2,7 @@ import type { EnglishLevel } from './constants/englishLevel';
 
 export interface Env {
   DB: D1Database;
+  INTERACTION_BUFFER: DurableObjectNamespace;
   R2: R2Bucket;
   AI: Ai;
   VECTORIZE: VectorizeIndex;

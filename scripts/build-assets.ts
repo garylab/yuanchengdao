@@ -37,7 +37,9 @@ function simpleHash(str: string): string {
   return (h >>> 0).toString(36);
 }
 
-const rawJs = `
+const interactionJs = readFileSync(resolve(rootDir, 'src/public/interactions.js'), 'utf8');
+const rawJs = `${interactionJs}
+
 // List rows ship a truncated description; pull the full text the first time a
 // row is expanded.
 function hydrateJobDescription(row) {
@@ -87,6 +89,7 @@ document.addEventListener('click', function(e) {
     row.classList.remove('expanded');
     row.classList.add('visited');
     row.querySelector('.job-expand').classList.add('hidden');
+    row.dispatchEvent(new Event('job:collapsed', { bubbles: true }));
     return;
   }
   var link = e.target.closest('.job-row-header a');
@@ -108,10 +111,12 @@ document.addEventListener('click', function(e) {
     row.classList.remove('expanded');
     row.classList.add('visited');
     panel.classList.add('hidden');
+    row.dispatchEvent(new Event('job:collapsed', { bubbles: true }));
   } else {
     row.classList.remove('visited');
     row.classList.add('expanded');
     panel.classList.remove('hidden');
+    row.dispatchEvent(new Event('job:expanded', { bubbles: true }));
     hydrateJobDescription(row);
   }
 });

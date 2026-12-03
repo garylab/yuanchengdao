@@ -137,7 +137,7 @@ export function breadcrumb(items: Array<{ label: string; href?: string }>): stri
     }
     return `<span class="text-surface-500">${escapeHtml(item.label)}</span>`;
   });
-  return `<nav class="max-w-5xl mx-auto px-4 mt-4 text-xs flex items-center gap-1.5">${parts.join('<span class="text-surface-300">/</span>')}</nav>`;
+  return `<nav class="max-w-5xl mx-auto px-4 mt-4 text-xs flex flex-wrap items-center gap-1.5 break-words">${parts.join('<span class="text-surface-300">/</span>')}</nav>`;
 }
 
 export function companyLogo(name: string | null | undefined, thumbnail: string | null | undefined, size: 'sm' | 'md' | 'lg' = 'md', eager = false): string {
@@ -148,14 +148,14 @@ export function companyLogo(name: string | null | undefined, thumbnail: string |
   const alt = escapeHtml(`${companyName} logo`);
 
   const cfg: Record<string, { wh: string; px: number; rounded: string; pad: string; fontSize: string }> = {
-    sm:  { wh: 'w-8 h-8',   px: 32, rounded: 'rounded', pad: 'p-0.5', fontSize: label.length <= 2 ? 'text-xs' : 'text-[9px]' },
-    md:  { wh: 'w-12 h-12', px: 48, rounded: 'rounded', pad: 'p-1.5', fontSize: label.length <= 2 ? 'text-lg' : label.length <= 5 ? 'text-xs' : 'text-[10px]' },
-    lg:  { wh: 'w-16 h-16', px: 64, rounded: 'rounded', pad: 'p-2',   fontSize: label.length <= 2 ? 'text-xl' : label.length <= 5 ? 'text-sm' : 'text-xs' },
+    sm:  { wh: 'w-8 h-8',   px: 32, rounded: 'rounded-lg', pad: 'p-0.5', fontSize: label.length <= 2 ? 'text-xs' : 'text-[9px]' },
+    md:  { wh: 'w-12 h-12', px: 48, rounded: 'rounded-xl', pad: 'p-1.5', fontSize: label.length <= 2 ? 'text-lg' : label.length <= 5 ? 'text-xs' : 'text-[10px]' },
+    lg:  { wh: 'w-16 h-16', px: 64, rounded: 'rounded-xl', pad: 'p-2',   fontSize: label.length <= 2 ? 'text-xl' : label.length <= 5 ? 'text-sm' : 'text-xs' },
   };
   const c = cfg[size];
 
   const fallbackDisplay = thumbnail ? 'hidden' : 'flex';
-  const fallback = `<div class="${fallbackDisplay} ${c.wh} ${c.rounded} bg-brand-50 items-center justify-center ${c.fontSize} font-bold text-brand-500 leading-tight text-center overflow-hidden ${c.pad}">${escaped}</div>`;
+  const fallback = `<div class="${fallbackDisplay} ${c.wh} ${c.rounded} bg-surface-100 items-center justify-center ${c.fontSize} font-semibold text-surface-600 leading-tight text-center overflow-hidden ${c.pad}">${escaped}</div>`;
 
   // Intrinsic size reserves the box (no CLS); only the handful of logos above the
   // fold are eager, the rest of a 30-row list is lazy.
