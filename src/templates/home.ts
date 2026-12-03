@@ -296,7 +296,7 @@ export function homePage(jobs: Job[], countries: CountryFilter[], locations: Loc
       </section>`);
   }
   const sidebar = discoveryCols.length > 0
-    ? `<aside class="min-w-0 divide-y divide-surface-200 border-t border-surface-200 pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">${discoveryCols.join('')}</aside>`
+    ? `<aside class="min-w-0 divide-y divide-surface-200 border-t border-surface-200 pt-5 lg:border-t-0 lg:pt-0 lg:pl-6">${discoveryCols.join('')}</aside>`
     : '';
   const jobStats = query ? `<p class="py-3 text-sm text-surface-600 break-words">搜索 "${escapeHtml(query)}" 的结果</p>` : '';
   const jobList = jobs.length > 0
