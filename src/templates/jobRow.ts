@@ -1,14 +1,20 @@
 import { Job } from '../types';
 import { timeAgo, jobDisplayTimestamp, formatSalary, escapeHtml, rewriteUtm, companyLogo, locationRequirementBadge, englishLevelBadge, scheduleTypeBadge, chineseFriendlyBadge, jobDescriptionPreview } from '../utils/helpers';
 
-const viewerMetric = `<span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+// Lucide mouse-pointer-click. See public/lucide-LICENSE.txt.
+export const applyIcon = `<svg aria-hidden="true" class="w-3.5 h-3.5 shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/>
+  <path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/>
+</svg>`;
+
+const viewerMetric = `<span title="查看人数" class="inline-flex items-center gap-1.5 whitespace-nowrap">
   <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-  <span data-viewers></span>
+  <span class="sr-only">查看人数</span><span data-viewers></span>
 </span>`;
 
-const applicantMetric = `<span class="inline-flex items-center gap-1.5 whitespace-nowrap">
-  <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m5 3 14 11-7 1-3.5 6L5 3Z"/></svg>
-  <span data-applicants></span>
+const applicantMetric = `<span title="点击申请人数" class="inline-flex items-center gap-1.5 whitespace-nowrap">
+  ${applyIcon}
+  <span class="sr-only">点击申请人数</span><span data-applicants></span>
 </span>`;
 
 const metricClass = 'text-xs text-surface-500 tabular-nums';
@@ -46,7 +52,7 @@ const CSS_DESCRIPTION = 'text-sm text-surface-600 leading-relaxed mb-4 whitespac
 const CSS_HIGHLIGHTS_WRAP = 'mb-4 space-y-3';
 const CSS_HIGHLIGHT_TITLE = 'text-xs font-semibold text-surface-500 uppercase mb-1';
 const CSS_HIGHLIGHT_LIST = 'list-disc list-inside text-sm text-surface-600 space-y-0.5';
-const CSS_APPLY_BTN = 'apply-btn inline-block bg-brand-500 text-white px-5 py-2 rounded-full text-sm font-medium hover:bg-brand-600 transition no-underline';
+const CSS_APPLY_BTN = 'apply-btn inline-flex items-center gap-1.5 bg-brand-500 text-white px-5 py-2 rounded-full text-sm font-medium hover:bg-brand-600 transition no-underline';
 const CSS_DETAIL_LINK = 'text-sm text-brand-500 hover:text-brand-600 transition no-underline';
 const CSS_COLLAPSE_BTN = 'job-collapse p-2 rounded-full hover:bg-surface-100 transition text-surface-400 hover:text-surface-600';
 
@@ -141,7 +147,7 @@ export function renderJobRow(job: Job, options: JobRowOptions): string {
                 <a href="${escapeHtml(primaryApply)}" target="_blank" rel="noopener noreferrer"
                   class="${CSS_APPLY_BTN}"
                   data-from="${dataFrom}" data-job="${escapeHtml(job.title)}" data-company="${escapeHtml(job.company_name || '')}">
-                  申请
+                  ${applyIcon} 申请
                 </a>
               ` : ''}
               <a href="/job/${escapeHtml(job.slug)}" class="${CSS_DETAIL_LINK}">详情</a>

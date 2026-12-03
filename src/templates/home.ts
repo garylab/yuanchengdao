@@ -1,4 +1,4 @@
-import { homeViewCount, newJobLabel } from './jobRow';
+import { applyIcon, homeViewCount, newJobLabel } from './jobRow';
 import { AuthUser, Job } from '../types';
 import { layout } from './layout';
 import { timeAgo, jobDisplayTimestamp, formatSalary, escapeHtml, rewriteUtm, companyLogo, locationRequirementBadge, englishLevelBadge, scheduleTypeBadge, chineseFriendlyBadge, jobDescriptionPreview, EAGER_LOGO_ROWS } from '../utils/helpers';
@@ -86,9 +86,9 @@ function renderJobRow(job: Job, isNew: boolean = false, favorited = false, showF
             <div class="flex items-center gap-3">
               ${primaryApply ? `
                 <a href="${escapeHtml(primaryApply)}" target="_blank" rel="noopener noreferrer"
-                  class="apply-btn inline-block bg-brand-500 text-white px-6 py-2 rounded text-sm font-medium hover:bg-brand-600 transition no-underline"
+                  class="apply-btn inline-flex items-center gap-1.5 bg-brand-500 text-white px-6 py-2 rounded text-sm font-medium hover:bg-brand-600 transition no-underline"
                   data-from="home-list" data-job="${escapeHtml(job.title)}" data-company="${escapeHtml(job.company_name || '')}">
-                  申请
+                  ${applyIcon} 申请
                 </a>
               ` : ''}
               ${favoriteButton}

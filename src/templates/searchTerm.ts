@@ -1,4 +1,4 @@
-import { jobInteractionCounts } from './jobRow';
+import { applyIcon, jobInteractionCounts } from './jobRow';
 import { AuthUser, Job } from '../types';
 import { layout } from './layout';
 import { timeAgo, jobDisplayTimestamp, formatSalary, escapeHtml, rewriteUtm, breadcrumb, companyLogo, locationRequirementBadge, englishLevelBadge, jobDescriptionPreview, EAGER_LOGO_ROWS } from '../utils/helpers';
@@ -75,9 +75,9 @@ function renderJobRow(job: Job, eagerLogo = false): string {
             <div class="flex items-center gap-3">
               ${primaryApply ? `
                 <a href="${escapeHtml(primaryApply)}" target="_blank" rel="noopener noreferrer"
-                  class="apply-btn inline-block bg-brand-500 text-white px-5 py-2 rounded-full text-sm font-medium hover:bg-brand-600 transition no-underline"
+                  class="apply-btn inline-flex items-center gap-1.5 bg-brand-500 text-white px-5 py-2 rounded-full text-sm font-medium hover:bg-brand-600 transition no-underline"
                   data-from="category-list" data-job="${escapeHtml(job.title)}" data-company="${escapeHtml(job.company_name || '')}">
-                  申请
+                  ${applyIcon} 申请
                 </a>
               ` : ''}
               <a href="/job/${escapeHtml(job.slug)}" class="text-sm text-brand-500 hover:text-brand-600 transition no-underline">

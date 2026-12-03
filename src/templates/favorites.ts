@@ -1,6 +1,6 @@
 import { Job, AuthUser } from '../types';
 import { layout } from './layout';
-import { renderJobRow } from './jobRow';
+import { applyIcon, renderJobRow } from './jobRow';
 import { breadcrumb, escapeHtml, isJobStale, timeAgo, EAGER_LOGO_ROWS } from '../utils/helpers';
 import { userCenterShell } from './userCenter';
 import { FAVORITE_STATUSES, favoriteStatusMeta } from '../constants/favorites';
@@ -71,7 +71,7 @@ export function favoritesPage(
         </div>
         <div class="flex items-center gap-2 flex-shrink-0">
           <select class="fav-status border border-surface-200 rounded px-2 py-1 text-xs text-surface-700 bg-white" data-id="${r.id}">${statusOptions(r.status)}</select>
-          ${applyUrl ? `<a data-stats-action="apply_favorite" href="${escapeHtml(applyUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs px-2.5 py-1 rounded bg-brand-500 text-white hover:bg-brand-600 no-underline">申请</a>` : ''}
+          ${applyUrl ? `<a data-stats-action="apply_favorite" href="${escapeHtml(applyUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded bg-brand-500 text-white hover:bg-brand-600 no-underline">${applyIcon} 申请</a>` : ''}
           <button type="button" class="fav-notes-toggle text-xs text-surface-500 hover:text-brand-600" data-id="${r.id}">${r.notes ? '备注' : '+ 备注'}</button>
           <button type="button" class="fav-remove text-xs text-surface-400 hover:text-red-600" data-id="${r.id}" title="移除">✕</button>
         </div>

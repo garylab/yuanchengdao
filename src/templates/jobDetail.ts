@@ -1,5 +1,5 @@
 import { applyChannelAction } from '../constants/interactionActions';
-import { inlineJobCounts } from './jobRow';
+import { applyIcon, inlineJobCounts } from './jobRow';
 import { AuthUser, Job } from '../types';
 import { layout } from './layout';
 import { timeAgo, jobDisplayTimestamp, formatSalary, escapeHtml, rewriteUtm, breadcrumb, companyLogo, locationRequirementBadge, englishLevelBadge, scheduleTypeBadge, chineseFriendlyBadge, employmentTypes, toIsoDateTime } from '../utils/helpers';
@@ -114,7 +114,7 @@ export function jobDetailPage(
   const highlights = job.job_highlights ? JSON.parse(job.job_highlights) as Array<{ title: string; items: string[] }> : [];
   const applyOptions = job.apply_options ? JSON.parse(job.apply_options) as Array<{ title: string; link: string }> : [];
   const primaryApply = applyOptions[0]?.link ? rewriteUtm(applyOptions[0].link) : null;
-  const applyButtonClass = 'apply-btn inline-flex min-h-11 items-center justify-center rounded-md bg-brand-600 px-5 py-2 text-sm font-semibold text-white no-underline hover:bg-brand-700 transition';
+  const applyButtonClass = 'apply-btn inline-flex gap-1.5 min-h-11 items-center justify-center rounded-md bg-brand-600 px-5 py-2 text-sm font-semibold text-white no-underline hover:bg-brand-700 transition';
 
   const descriptionHtml = escapeHtml(job.description)
     .replace(/\n\n/g, '</p><p>')
@@ -201,7 +201,7 @@ export function jobDetailPage(
               <a href="${escapeHtml(primaryApply)}" target="_blank" rel="noopener noreferrer"
                 class="${applyButtonClass}"
                 data-stats-action="apply_detail_top" data-from="detail-top" data-job="${escapeHtml(job.title)}" data-company="${escapeHtml(job.company_name || '')}">
-                立即申请
+                ${applyIcon} 立即申请
               </a>
             ` : ''}
             <button type="button"
@@ -250,7 +250,7 @@ export function jobDetailPage(
                   class="apply-btn group flex min-h-11 items-center justify-between gap-4 py-2 no-underline text-inherit"
                   data-stats-action="${applyChannelAction(i)}" data-from="detail-${escapeHtml(opt.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''))}-link" data-job="${escapeHtml(job.title)}" data-company="${escapeHtml(job.company_name || '')}">
                   <span class="text-sm font-medium break-words min-w-0 group-hover:text-brand-600">${escapeHtml(opt.title)}</span>
-                  <span class="text-sm text-brand-600 flex-shrink-0 group-hover:underline">前往申请</span>
+                  <span class="inline-flex items-center gap-1.5 text-sm text-brand-600 flex-shrink-0 group-hover:underline">${applyIcon} 前往申请</span>
                 </a>
               `).join('')}
             </div>
@@ -262,7 +262,7 @@ export function jobDetailPage(
             <a href="${escapeHtml(primaryApply)}" target="_blank" rel="noopener noreferrer"
               class="${applyButtonClass}"
               data-stats-action="apply_detail_bottom" data-from="detail-bottom" data-job="${escapeHtml(job.title)}" data-company="${escapeHtml(job.company_name || '')}">
-              立即申请
+              ${applyIcon} 立即申请
             </a>
             <p class="text-xs text-surface-500">将跳转至招聘方页面</p>
           </div>

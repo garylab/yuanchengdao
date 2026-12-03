@@ -65,9 +65,9 @@
             const total = result.jobs[id];
             if (!total) continue;
             for (const counts of pending.get(id)) {
-              counts.querySelector('[data-viewers]').textContent = total.viewers + ' 查看';
+              counts.querySelector('[data-viewers]').textContent = String(total.viewers);
               const applicants = counts.querySelector('[data-applicants]');
-              if (applicants) applicants.textContent = total.applicants + ' 申请';
+              if (applicants) applicants.textContent = String(total.applicants);
               counts.title = '累计查看 ' + total.views + ' 次' +
                 (applicants ? '，点击申请 ' + total.applies + ' 次' : '') + '。访客按浏览器去重，数据定期更新。';
               counts.dataset.updated = String(Date.now());
