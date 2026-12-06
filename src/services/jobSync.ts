@@ -480,31 +480,19 @@ async function invalidateKey(keyUrl: string, apiKey: string): Promise<void> {
 }
 
 async function refreshCrawlPlan(db: D1Database): Promise<void> {
-  const [termRows, countryRows] = await Promise.all([
-    db.prepare('SELECT id FROM search_terms WHERE is_active = 1').all(),
-    db.prepare('SELECT code FROM countries WHERE is_active = 1').all(),
-  ]);
-  const terms = (termRows.results || []) as unknown as Array<{ id: number }>;
-  const countries = (countryRows.results || []).map((r: Record<string, unknown>) => r.code as string);
-
-  if (terms.length === 0 || countries.length === 0) return;
-
-  const stmts: D1PreparedStatement[] = [];
-  for (const term of terms) {
-    for (const countryCode of countries) {
-      stmts.push(
-        db.prepare('INSERT OR IGNORE INTO crawl_plan (search_term_id, country_code) VALUES (?, ?)').bind(term.id, countryCode),
-      );
-    }
+  const result = await db.prepare(`
+    INSERT INTO crawl_plan (search_term_id, country_code)
+    SELECT t.id, c.code FROM search_terms t CROSS JOIN countries c
+    WHERE t.is_active = 1 AND c.is_active = 1
+      AND NOT EXISTS (
+        SELECT 1 FROM crawl_plan p WHERE p.search_term_id = t.id AND p.country_code = c.code
+      )
+    ORDER BY t.id, c.id
+    ON CONFLICT (search_term_id, country_code) DO NOTHING
+  `).run();
+  if (result.meta.changes > 0) {
+    console.log(`Refreshed crawl plan (${result.meta.changes} new entries)`);
   }
-
-  if (stmts.length === 0) return;
-
-  const BATCH_LIMIT = 80;
-  for (let i = 0; i < stmts.length; i += BATCH_LIMIT) {
-    await db.batch(stmts.slice(i, i + BATCH_LIMIT));
-  }
-  console.log(`Refreshed crawl plan (${stmts.length} new entries)`);
 }
 
 function crawlPlanCooldownHours(hit_count: number, miss_count: number): number {
@@ -589,18 +577,7 @@ async function deleteExpiredJobs(env: Env): Promise<number> {
   return ids.length;
 }
 
-/**
- * Recompute the denormalised job_count columns against the 30-day window the
- * pages actually render.
- *
- * These counters were only ever incremented on insert and decremented when a job
- * was deleted at 90 days, so a company whose jobs had all aged out still
- * reported them. Measured on production: 37 of 60 sampled company pages carried
- * a non-zero job_count while rendering no jobs at all.
- *
- * Cheap enough to run hourly — the (company_id, posted_at) indexes cover every
- * subquery, and these are the only four tables that denormalise the count.
- */
+/** Refresh stored job counts against the same 30-day window used by listing pages. */
 export async function recountEntityJobs(env: Env): Promise<void> {
   const cutoff = activeCutoff();
   const targets: Array<[string, string]> = [
@@ -610,14 +587,11 @@ export async function recountEntityJobs(env: Env): Promise<void> {
     ['search_terms', 'search_term_id'],
   ];
 
-  // Sequential rather than batched: these are full-table updates, and one
-  // transaction spanning all four is a long statement for no benefit.
   for (const [table, column] of targets) {
+    const liveCount = `(SELECT COUNT(*) FROM jobs WHERE ${column} = ${table}.id AND posted_at >= ?)`;
     await env.DB.prepare(
-      `UPDATE ${table} SET job_count = (
-         SELECT COUNT(*) FROM jobs j WHERE j.${column} = ${table}.id AND j.posted_at >= ?
-       )`
-    ).bind(cutoff).run();
+      `UPDATE ${table} SET job_count = ${liveCount} WHERE job_count IS NOT ${liveCount}`
+    ).bind(cutoff, cutoff).run();
   }
 }
 
