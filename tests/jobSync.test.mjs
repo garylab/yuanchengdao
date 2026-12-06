@@ -55,6 +55,25 @@ test('crawl ticks skip existing pairs and enqueue new active terms and countries
   assert.deepEqual(history.get(), original);
 });
 
+test('rediscovering a stored job leaves its row and autoincrement sequence untouched', async t => {
+  const { sql, env } = fixture(t);
+  const jobId = btoa(JSON.stringify({ htidocid: 'known' }));
+  t.mock.method(globalThis, 'fetch', async () => Response.json({
+    jobs_results: [{ job_id: jobId, title: 'Reposted', company_name: 'Company', location: 'Remote' }],
+  }));
+  sql.exec(`
+    INSERT INTO search_terms (term) VALUES ('engineer');
+    INSERT INTO countries (code, name, name_cn, slug) VALUES ('us', 'US', 'US', 'us');
+    INSERT INTO jobs_crawled (job_id, htidocid, title, company_name, process_status)
+      VALUES ('original', 'known', 'Original title', 'Company', 1);
+  `);
+  const result = await syncJobs(env);
+  assert.equal(result.fetched, 0);
+  assert.equal(sql.prepare('SELECT miss_count FROM crawl_plan').pluck().get(), 1);
+  assert.deepEqual(sql.prepare('SELECT title FROM jobs_crawled').pluck().all(), ['Original title']);
+  assert.equal(sql.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'jobs_crawled'").pluck().get(), 1);
+});
+
 test('recount updates only differing totals across all four entities, including zero', async t => {
   const { sql, env } = fixture(t);
   t.mock.method(Date, 'now', () => Date.parse('2026-12-01T00:00:00Z'));

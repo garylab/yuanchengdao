@@ -137,7 +137,8 @@ async function saveCrawledJob(
         (job_id, htidocid, title, company_name, location, via, description, thumbnail,
          extensions, detected_extensions, job_highlights, apply_options,
          search_country, search_term_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+      WHERE NOT EXISTS (SELECT 1 FROM jobs_crawled WHERE htidocid = ?)
     `).bind(
       job.job_id,
       decoded.htidocid,
@@ -153,6 +154,7 @@ async function saveCrawledJob(
       job.apply_options ? JSON.stringify(job.apply_options) : null,
       searchCountry,
       searchTermId,
+      decoded.htidocid,
     ).run();
 
     if (result.success && result.meta.changes > 0) {
